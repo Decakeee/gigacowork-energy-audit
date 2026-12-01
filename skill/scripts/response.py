@@ -1,0 +1,81 @@
+"""Проверка фактов ответа и сборка сообщения сотруднику. Используется и на стенде."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import re
+import sys
+
+
+def facts(summary):
+    counts = {key: summary[key] for key in ("rows", "normal", "exceeded", "exceptions", "questions")}
+    reasons = summary["reasons"]
+    top = sorted(reasons, key=lambda reason: (-reasons[reason], reason))[:3]
+    return {"counts": counts, "documents": summary["documents"], "reasons": {key: reasons[key] for key in top}}
+
+
+def check_counts(actual, expected):
+    return (isinstance(actual, dict) and actual.keys() == expected.keys()
+            and all(type(actual[k]) is int and actual[k] == v for k, v in expected.items()))
+
+
+def chat_reply(raw, summary):
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("API вернул пустой текст ответа.")
+    text = raw.strip()
+    if text.startswith("```") and text.endswith("```"):
+        text = text.split("\n", 1)[-1].removesuffix("```").strip()
+    result = json.loads(text)
+    if not isinstance(result, dict):
+        raise ValueError("Ожидается объект JSON.")
+    expected = facts(summary)
+    if not check_counts(result.get("counts"), expected["counts"]):
+        raise ValueError("Счётчики ответа расходятся с расчётом.")
+    docs = result.get("documents")
+    if (not isinstance(docs, list) or not all(isinstance(d, str) for d in docs)
+            or Counter(docs) != Counter(expected["documents"])):
+        raise ValueError("Номера или количество документов расходятся с расчётом.")
+    if not check_counts(result.get("reasons"), expected["reasons"]):
+        raise ValueError("Причины или их частоты расходятся с расчётом.")
+    advice = result.get("advice")
+    if not isinstance(advice, dict) or set(advice) != {"deviations", "exceptions"}:
+        raise ValueError("Нужны отдельные рекомендации по двум листам.")
+    if any(not isinstance(v, str) or not v.strip() or len(v) > 400 or ("<" in v and ">" in v)
+           for v in advice.values()):
+        raise ValueError("Нужна краткая рекомендация для каждого листа.")
+    prose = " ".join(advice.values())
+    for doc in sorted(set(expected["documents"]), key=len, reverse=True):
+        # Упоминание известного документа допустимо целиком. Для числовых номеров
+        # требуем маркер номера, чтобы не принять ошибочный счётчик за документ.
+        marker = r"№\s*" if doc.isdecimal() else ""
+        prose = re.sub(r"(?<![\w-])" + marker + re.escape(doc) + r"(?![\w-])", "", prose)
+    if any(c.isdigit() for c in prose):
+        raise ValueError("Совет содержит непроверенное число или номер документа.")
+    # Заголовки подставляет интерфейс. Не выдаём сгенерированные адреса ячеек и названия колонок.
+    if re.search(r"столбц|столбец|колонк|ячейк", prose, re.I):
+        raise ValueError("Укажите действие по документам без ссылок на отдельные ячейки или колонки.")
+    items = [f"{s} — {n}" for s,n in expected["reasons"].items()]
+    hints = []
+    if expected["counts"]["exceeded"]:
+        hints.append(" ".join(filter(None, ["Отклонения.", summary.get("example_over"), advice["deviations"].strip()])))
+    if expected["counts"]["exceptions"] or expected["counts"]["questions"]:
+        cases = summary.get("examples_registry", [])
+        hints.append("Реестр исключений. " + (" ".join(cases) if cases else advice["exceptions"].strip()))
+    alerts = summary.get("monthly_alerts", [])
+    for group in sorted(alerts, key=lambda a: not a["over"])[:1]:
+        hints.append(f"{group['store']}, {group['period']}. {group['note']}")
+    return "\n\n".join(filter(None, [summary["summary"], ", ".join(items), *hints,
+                                    "Черновик уведомления. " + summary["notification"],
+                                    "[Сверка.xlsx](Сверка.xlsx)"]))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("summary", type=Path, help="Сохранённый JSON расчёта")
+    parser.add_argument("draft", type=Path, help="Черновик ответа модели в JSON")
+    args = parser.parse_args()
+    try:
+        summary = json.loads(args.summary.read_text(encoding="utf-8-sig"))
+        print(chat_reply(args.draft.read_text(encoding="utf-8-sig"), summary))
+    except (OSError, ValueError, KeyError) as error:
+        sys.exit(f"Проверка ответа: {error}")

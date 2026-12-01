@@ -9,6 +9,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from inputs import ROLES, number, read_input
 from report import create_report
+from response import facts
 
 
 def run(files, output_dir, config=None):
@@ -39,9 +40,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", metavar="XLSX", nargs=3, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path, help="Каталог результата")
+    parser.add_argument("--save-summary", action="store_true", help="Сохранить JSON для проверки черновика ответа")
     args = parser.parse_args()
     try:
         result = run(args.files, args.output_dir)
+        if args.save_summary:
+            path = args.output_dir / "Сверка.json"
+            result["facts"] = facts(result)
+            path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 2

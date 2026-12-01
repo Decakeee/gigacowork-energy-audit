@@ -23,7 +23,11 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Выполнить три контрольных прогона
         run: python tools/verify.py
-      - name: Собрать архивы и сверить с опубликованными
+      - name: Три прогона по индивидуальным нормативам магазинов
+        run: python tools/verify.py --dataset fixtures/Магазины --folder build/stores --out build/stores-metrics.json
+      - name: Три прогона по месячным итогам и реквизитам
+        run: python tools/verify.py --dataset fixtures/Месяц --folder build/monthly --out build/monthly-metrics.json
+      - name: Воспроизвести оба архива для сдачи
         run: |
           python tools/package.py
           cmp build/submission/01-agent.zip submission/01-agent.zip
@@ -35,3 +39,7 @@ jobs:
           path: |
             build/metrics.json
             build/control/
+            build/stores/
+            build/stores-metrics.json
+            build/monthly/
+            build/monthly-metrics.json

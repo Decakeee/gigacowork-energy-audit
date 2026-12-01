@@ -8,7 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from rules import NORMAL, OVER, QUERY, decide, indexes
+from rules import DUP, NORMAL, OVER, QUERY, decide, indexes, plain
 
 DETAIL = ["ID магазина", "Период", "Потребление, кВт·ч", "Начислено без НДС, руб.",
           "Норматив, кВт·ч", "Норматив, руб.", "Версия норматива", "Отклонение, кВт·ч",
@@ -31,17 +31,44 @@ def sheet(book, title, headers, widths):
     return page
 
 
-def append(page, values, date_column, reason_column):
+def append(page, excel_row, values, date_column, reason_column):
     page.append(values)
-    row = page[page.max_row]
+    row = [page.cell(excel_row, i) for i in range(1, len(values) + 1)]
     for cell in row:
         # Идентификаторы и текст поставщика записываются как текст, включая начальное «=».
         if isinstance(cell.value, str):
             cell.data_type = "s"
         cell.alignment = Alignment(vertical="center", wrap_text=cell.column >= reason_column)
-    page.row_dimensions[page.max_row].height = 34
+    page.row_dimensions[excel_row].height = max(34, 16 * (1 + len(str(values[-1])) // 62))
     row[date_column - 1].number_format = "yyyy-mm"
     return row
+
+
+def monthly_checks(decisions, thresholds):
+    groups = {}
+    for source, result, _, _ in decisions:
+        store, period = result[:2]
+        if store and period and result[-2] != DUP:
+            groups.setdefault((store, period), []).append(result)
+    notes, alerts = {}, []
+    for (store, period), rows in groups.items():
+        valid = [r for r in rows if r[-2] in (NORMAL, OVER)]
+        if len(rows) < 2 or not valid:
+            continue
+        qty, net = sum(r[2] for r in valid), sum(r[3] for r in valid)
+        nq, nn = valid[0][4:6]
+        over = qty * 100 > nq * (100 + thresholds[0]) or net * 100 > nn * (100 + thresholds[1])
+        note = (f"Месяц: сверено {len(valid)} док.; энергия {plain(qty)} / {plain(nq)} кВт·ч, "
+                f"сумма {plain(net)} / {plain(nn)} руб. без НДС; "
+                + ("порог превышен." if over else "в пределах порога."))
+        omitted = len(rows) - len(valid)
+        if omitted:
+            note += f" Вне итога: {omitted}; требуется ручная сверка состава месяца."
+        notes[store, period] = note
+        if over or omitted:
+            alerts.append({"store": store, "period": period.strftime("%Y-%m"), "over": over,
+                           "omitted": omitted, "note": note})
+    return notes, alerts
 
 
 def create_report(inputs, target, thresholds):
@@ -52,12 +79,16 @@ def create_report(inputs, target, thresholds):
     log = sheet(book, "Журнал решений", LOG, [16, 20, 18, 14, 12, 30, 72])
     directory, rates = indexes(inputs["stores"], inputs["norms"])
     seen, counts, reasons = {}, Counter(), Counter()
-    flagged = []
-    for source in inputs["charges"]:
-        result, rule, action = decide(source, directory, rates, seen, thresholds)
+    decisions = [(src, *decide(src, directory, rates, seen, thresholds)) for src in inputs["charges"]]
+    month_notes, alerts = monthly_checks(decisions, thresholds)
+    flagged, examples, sample_over = [], {}, ""
+    registry_row = 1
+    for excel_row, (source, result, rule, action) in enumerate(decisions, 2):
         status, reason = result[-2:]
         counts[status] += 1
-        row = append(detail, result, 2, 13)
+        month = month_notes.get((result[0], result[1]), "")
+        explanation = reason + " " + month if month and status in (NORMAL, OVER) else reason
+        row = append(detail, excel_row, result[:-1] + [explanation], 2, 13)
         for col in (3, 4, 5, 6, 8, 10):
             row[col - 1].number_format = '#,##0.00##'
         for col in (9, 11):
@@ -66,11 +97,19 @@ def create_report(inputs, target, thresholds):
             row[11].fill = PatternFill("solid", fgColor="FFE4B5" if status == OVER else "E0EBEF")
         identity = [source["line"], result[0], result[1], source["doc"]]
         if action:
-            append(exc, identity + [status, reason, action], 3, 6)
-            reasons["Дубль документа" if rule == 3 and status != QUERY else reason] += 1
+            registry_row += 1
+            append(exc, registry_row, identity + [status, reason, action], 3, 6)
+            category = "Дубль документа" if status == DUP else reason
+            if reason.startswith("Реквизиты:"):
+                category = "Расхождение или пропуск реквизитов"
+            reasons[category] += 1
+            where = f"Документ {source['doc']}" if source['doc'] is not None else f"Исходная строка {source['line']}"
+            examples.setdefault(category, f"{where} — {reason}. {action}")
         if status == OVER:
             flagged.append(str(source["doc"]))
-        append(log, [source["line"], source["doc"], result[0], result[1], rule, status, reason], 4, 7)
+            if not sample_over:
+                sample_over = f"Документ {source['doc']}. {reason}"
+        append(log, excel_row, [source["line"], source["doc"], result[0], result[1], rule, status, explanation], 4, 7)
     for page in book:
         page.auto_filter.ref = page.dimensions
     target = Path(target)
@@ -93,6 +132,15 @@ def create_report(inputs, target, thresholds):
                     if flagged else "Превышений по проверенным строкам нет.")
     if exceptional or counts[QUERY]:
         notification += f" В реестре {exceptional + counts[QUERY]} строк для ручной проверки."
+    exceeded_months = sum(a["over"] for a in alerts)
+    if alerts:
+        notification += (f" Месячных превышений по сверенным документам: {exceeded_months}; "
+                         f"групп с неполным составом: {sum(bool(a['omitted']) for a in alerts)}.")
+        over_groups = [f"{a['store']} ({a['period']})" for a in alerts if a['over']]
+        if over_groups:
+            notification += " Проверьте месячный итог: " + ", ".join(over_groups[:3]) + "."
+    selected = sorted(reasons, key=lambda why: (-reasons[why], why))[:1]
     return {"file": str(target), "rows": total, "normal": counts[NORMAL], "exceeded": counts[OVER],
             "exceptions": exceptional, "questions": counts[QUERY], "reasons": dict(reasons),
-            "summary": summary, "notification": notification}
+            "documents": flagged[:5], "summary": summary, "notification": notification,
+            "monthly_alerts": alerts, "example_over": sample_over, "examples_registry": [examples[r] for r in selected]}

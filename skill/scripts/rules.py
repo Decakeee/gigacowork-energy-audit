@@ -21,7 +21,7 @@ def plain(value):
 def indexes(stores, norms):
     directory, rates = defaultdict(list), defaultdict(list)
     for row in stores:
-        directory[identifier(row["id"])].append(label(row["id"]))
+        directory[identifier(row["id"])].append(row)
     for row in norms:
         rates[identifier(row["id"]), day(row["period"], month=True)].append(row)
     return directory, rates
@@ -33,7 +33,7 @@ def decide(row, directory, rates, seen, thresholds):
     period = day(row["period"], month=True)
     qty, net = number(row["qty"]), number(row["net"])
     known_ids = directory.get(store, [])
-    display = known_ids[0] if store and len(known_ids) == 1 else raw or None
+    display = label(known_ids[0]["id"]) if store and len(known_ids) == 1 else raw or None
     values = [display, period, qty if energy(row["unit"]) else None, net] + [None] * 7
 
     def result(rule, status, reason, action=""):
@@ -66,6 +66,21 @@ def decide(row, directory, rates, seen, thresholds):
         return result(5, QUERY, "Некорректные границы периода", "Проверить даты в документе.")
     if start != period or end != last:
         return result(5, PARTIAL, "Даты покрывают часть календарного месяца", "Проверить дни начисления.")
+
+    # Номер счёта и заводской номер сохраняют ведущие нули и разделители.
+    issues = []
+    for key, title in (("account", "лицевой счёт"), ("meter", "счётчик")):
+        actual = label(row.get(key)).casefold()
+        expected = label(known_ids[0].get(key)).casefold()
+        if not actual and not expected:
+            issues.append(title + " отсутствует в начислении и справочнике")
+        elif not actual or not expected:
+            issues.append(title + " отсутствует " + ("в начислении" if not actual else "в справочнике"))
+        elif actual != expected:
+            issues.append(title + " отличается от справочника")
+    if issues:
+        return result(2, QUERY, "Реквизиты: " + ", ".join(issues),
+                      "Сверить реквизиты с договором и актом установки или замены счётчика на дату начисления.")
 
     candidates = rates.get((store, period), [])
     dated = [(day(n["since"]), n) for n in candidates]

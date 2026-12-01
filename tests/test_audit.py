@@ -12,7 +12,9 @@ from openpyxl import load_workbook
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/"skill/scripts"), str(ROOT/"tools"), str(ROOT/"fixtures")]
 import generate
-from inputs import identifier, read_input
+import generate_stores
+from decimal import Decimal
+from inputs import identifier, number, read_input
 from package import build
 from reconcile import run
 from verify import content, score
@@ -108,6 +110,38 @@ class AuditTests(unittest.TestCase):
         for path in [*self.files, ROOT/"fixtures/Эталон.xlsx"]:
             self.assertEqual(content(path), content(self.temp/path.relative_to(ROOT/"fixtures")))
 
+    def test_number_grouping(self):
+        for raw in ("1 2","1 00 0","1234 567","12 345 67","1,2 0","1_000","1\t200","12,34.56",True):
+            with self.subTest(raw=raw):
+                self.assertIsNone(number(raw))
+        for raw in ("1 200,50","1\u00a0200.50","1\u202f200,5",1200.5):
+            self.assertEqual(number(raw), Decimal("1200.5"))
+        self.assertEqual(number("-1 000 200,50"), Decimal("-1000200.5"))
+        self.assertEqual(number("1.2e3"), Decimal("1200"))
+
+    def test_second_set_and_swapped_store(self):
+        fixture = ROOT/"fixtures/Магазины"
+        generate_stores.generate(self.temp/"source")
+        for path in fixture.rglob("*.xlsx"):
+            self.assertEqual(content(path), content(self.temp/"source"/path.relative_to(fixture)))
+        self.files = sorted((self.temp/"source/Вход").glob("*.xlsx"))
+        self.assertEqual(score(self.execute(), fixture/"Эталон.xlsx")["errors"], [])
+        # Подменяем связь магазина с планом только у пары апрельских записей.
+        path = self.temp/"source/Вход/Планы.xlsx"
+        book = load_workbook(path)
+        page = book.active
+        columns = {cell.value:cell.column for cell in page[1]}
+        for row in list(page.rows)[1:]:
+            period = row[columns["Период (месяц)"]-1].value
+            store = row[columns["ID магазина"]-1]
+            if period.month == 4 and store.value in ("м_1","м_2"):
+                store.value = "м_2" if store.value == "м_1" else "м_1"
+        book.save(path)
+        book.close()
+        errors = score(self.execute(), fixture/"Эталон.xlsx")["errors"]
+        statuses = {row for sheet,row,cols in errors if sheet == "Отклонения" and "Статус" in cols}
+        self.assertEqual(statuses, {2,6})
+
     def test_packaged_skill(self):
         import subprocess
         build(self.temp)
@@ -118,10 +152,11 @@ class AuditTests(unittest.TestCase):
                 skill.extractall(self.temp/"unpacked")
         with ZipFile(self.temp/"02-test-data.zip") as data:
             data.extractall(self.temp/"inputs")
-        out = self.temp/"from-zip"
-        subprocess.run([sys.executable, str(self.temp/"unpacked/scripts/reconcile.py"), "--output-dir", str(out),
-                        *map(str, (self.temp/"inputs/Вход").glob("*.xlsx"))], check=True, capture_output=True)
-        self.assertEqual(score(out/"Сверка.xlsx")["errors"], [])
+        for folder in (self.temp/"inputs", self.temp/"inputs/Магазины"):
+            out = self.temp/"from-zip"/folder.name
+            subprocess.run([sys.executable, str(self.temp/"unpacked/scripts/reconcile.py"), "--output-dir", str(out),
+                            *map(str, (folder/"Вход").glob("*.xlsx"))], check=True, capture_output=True)
+            self.assertEqual(score(out/"Сверка.xlsx", folder/"Эталон.xlsx")["errors"], [])
 
     def test_text_identifiers_remain_literal(self):
         self.replacement("Начисления", lambda s: setattr(s["G2"], "value", "=1+1"))

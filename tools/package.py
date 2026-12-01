@@ -6,7 +6,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ["SKILL.md", "scripts/inputs.py", "scripts/rules.py", "scripts/report.py",
-         "scripts/reconcile.py", "references/thresholds.json"]
+         "scripts/reconcile.py", "scripts/response.py", "references/thresholds.json"]
 
 
 def archive(items):
@@ -27,7 +27,7 @@ def build(dest):
     agent = [("electricity-audit.zip", inner)]
     agent += [(f, (ROOT/"agent"/f).read_bytes()) for f in ("system-prompt.txt", "Установка.md")]
     (dest/"01-agent.zip").write_bytes(archive(agent))
-    items = sorted((ROOT/"fixtures/Вход").glob("*.xlsx")) + [ROOT/"fixtures/Эталон.xlsx", ROOT/"fixtures/generate.py"]
+    items = sorted((ROOT/"fixtures").rglob("*.xlsx")) + sorted((ROOT/"fixtures").glob("generate*.py"))
     (dest/"02-test-data.zip").write_bytes(archive((p.relative_to(ROOT/"fixtures").as_posix(), p.read_bytes()) for p in items))
 
 

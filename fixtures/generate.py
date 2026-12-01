@@ -147,7 +147,8 @@ def workbook(path, sheets):
                 if "%" in header:
                     cell.number_format = "0.00###%"
                 cell.alignment = Alignment(vertical="center", wrap_text=True)
-            page.row_dimensions[row[0].row].height = 34
+            longest = max((len(str(cell.value or "")) for cell in row), default=0)
+            page.row_dimensions[row[0].row].height = max(34, 16 * (1 + longest // 62))
     path.parent.mkdir(parents=True, exist_ok=True)
     book.save(path)
 

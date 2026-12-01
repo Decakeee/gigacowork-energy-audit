@@ -24,11 +24,20 @@ def energy(value):
     return words(value).replace(" ", "") in {"квт·ч", "квт⋅ч", "квт*ч", "квтч", "квт•ч", "kwh"}
 
 
+NUMERIC_TEXT = re.compile(
+    r"[+-]?(?:(?:[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)?|[.,][0-9]+)"
+    r"(?:[eE][+-]?[0-9]+)?"
+)
+
+
 def number(value):
     if isinstance(value, bool):
         return None
+    raw = label(value)
+    if not NUMERIC_TEXT.fullmatch(raw):
+        return None
     try:
-        result = Decimal(label(value).replace("\xa0", "").replace("\u202f", "").replace(" ", "").replace(",", "."))
+        result = Decimal(raw.replace("\xa0", "").replace("\u202f", "").replace(" ", "").replace(",", "."))
         return result if result.is_finite() else None
     except InvalidOperation:
         return None
@@ -68,6 +77,8 @@ ALIASES = {
     "version": ["Версия", "Версия норматива"],
     "since": ["Действует с", "Дата начала действия"],
     "name": ["Название", "Название магазина", "Наименование магазина"],
+    "account": ["Лицевой счёт", "Номер лицевого счёта", "Л/с"],
+    "meter": ["Счётчик", "Номер счётчика", "Заводской номер счётчика"],
 }
 REQUIRED = {
     "charges": {"id", "period", "start", "end", "doc", "type", "qty", "unit", "net"},
@@ -112,6 +123,12 @@ def read_input(path):
             raise ValueError(f"{path.name}: найдено таблиц с подходящей схемой: {len(found)}." + detail)
         sheet, header, role, keys = found[0]
         columns = {key: keys.index(key) for key in REQUIRED[role]}
+        if role in {"charges", "stores"}:
+            for key in ("account", "meter"):
+                if keys.count(key) > 1:
+                    raise ValueError(f"{path.name}: повторяется заголовок «{ALIASES[key][0]}».")
+                if key in keys:
+                    columns[key] = keys.index(key)
         records = []
         for line, row in enumerate(book[sheet].iter_rows(min_row=header + 1, values_only=True), header + 1):
             if any(cell is not None and cell != "" for cell in row):
