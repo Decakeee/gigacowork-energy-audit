@@ -1,5 +1,6 @@
 """Контрольные прогоны на синтетической пачке с ответом настоящего GigaChat API."""
 import argparse
+import base64
 from datetime import datetime, timezone
 from getpass import getpass
 from http.client import HTTPSConnection, HTTPException
@@ -30,6 +31,12 @@ def post(host, path, headers, body, context):
 
 
 def token(credentials, context):
+    try:
+        decoded = base64.b64decode(credentials, validate=True)
+    except (ValueError, TypeError):
+        decoded = b""
+    if b":" not in decoded:
+        raise ValueError("Нужен целиком Authorization Key из настроек проекта GigaChat API.")
     response = post("ngw.devices.sberbank.ru:9443", "/api/v2/oauth",
                     {"Authorization": "Basic " + credentials, "RqUID": str(uuid4()),
                      "Content-Type": "application/x-www-form-urlencoded"},
@@ -55,6 +62,8 @@ def explain(summary, instructions, access, context):
 
 def chat_reply(raw, summary):
     # Модель иногда оборачивает JSON в Markdown. Проверяем содержание до выдачи ответа.
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("API вернул пустой текст ответа.")
     text = raw.strip()
     if text.startswith("```") and text.endswith("```"):
         text = text.split("\n", 1)[-1].removesuffix("```").strip()
