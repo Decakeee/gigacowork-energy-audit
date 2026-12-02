@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from openpyxl import load_workbook
+from chat_audit import expected_chat, reply_errors
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = ROOT/"fixtures/Эталон.xlsx"
@@ -33,64 +34,138 @@ def equal(actual, expected):
     return actual == expected
 
 
+def formula_cells(path):
+    """Адреса и выражения нужны для отличия настоящего пропуска от формулы без кеша."""
+    book = load_workbook(path, read_only=True, data_only=False)
+    try:
+        return {(s.title, cell.row, cell.column): cell.value for s in book
+                for row in s for cell in row if cell.data_type == "f"}
+    finally:
+        book.close()
+
+
+def passes_workbook(result):
+    return (result["schema"] and result["accuracy"] >= .95 and result["invented"] == 0
+            and all(v >= .95 for cols in result["fields"].values() for v in cols.values()))
+
+
+def trace_errors(sheets):
+    """Проверяет связь трёх представлений результата независимо от порога 95%."""
+    details = sheets["Отклонения"][1:]
+    ledger = sheets["Журнал решений"][1:]
+    register = sheets["Реестр исключений"][1:]
+    messages = []
+    expected_cases = {}
+    for i, (detail, log) in enumerate(zip(details, ledger), 2):
+        source, doc, store, period, _, status, reason = log
+        if (store, period, status, reason) != (detail[0], detail[1], detail[-2], detail[-1]):
+            messages.append(f"Строка {i}. Журнал и отклонения описывают разные решения.")
+        if not isinstance(reason, str) or not reason.strip():
+            messages.append(f"Исходная строка {source}. В журнале отсутствует основание.")
+        if status not in ("В норме", "Превышение"):
+            expected_cases[source] = (store, period, doc, status)
+    if Counter(r[0] for r in register) != Counter(expected_cases.keys()):
+        messages.append("Состав реестра расходится со статусами строк журнала.")
+    for source, store, period, doc, status, reason, action in register:
+        if expected_cases.get(source) != (store, period, doc, status):
+            messages.append(f"Исходная строка {source}. Реквизиты реестра расходятся с журналом.")
+        if not all(isinstance(s, str) and s.strip() for s in (reason, action)):
+            messages.append(f"Исходная строка {source}. В реестре отсутствует причина или действие.")
+    return messages
+
+
 def score(path, reference=GOLD):
     gold, actual = content(reference), content(path)
-    schema = list(gold) == list(actual) and all(actual[k] and actual[k][0] == gold[k][0] for k in gold)
+    formulas = formula_cells(path)
+    structure = []
+    if list(gold) != list(actual):
+        structure.append("Состав или порядок листов расходится с эталоном.")
+    source_lines = [r[0] for r in gold["Журнал решений"][1:]]
+    if len(set(source_lines)) != len(source_lines) or len(source_lines) != len(gold["Отклонения"]) - 1:
+        raise ValueError("Эталон должен связывать каждое начисление с уникальной исходной строкой журнала.")
     fields, misses, sizes = {}, [], {}
+    bad_lines = set()
     invented = 0
-    exact = 0
     for sheet, (headers, *expected) in gold.items():
         rows = actual.get(sheet, [()])[1:]
         sizes[sheet] = len(rows)
+        if not actual.get(sheet) or actual[sheet][0] != headers:
+            structure.append(f"{sheet}. Отличаются заголовки или их порядок.")
+        if len(rows) != len(expected):
+            structure.append(f"{sheet}. Ожидалось строк {len(expected)}, получено {len(rows)}.")
+        if sheet in ("Журнал решений", "Реестр исключений"):
+            wanted = Counter(r[0] for r in expected)
+            present = Counter(r[0] for r in rows)
+            if wanted != present:
+                structure.append(f"{sheet}. Расходятся исходные строки. Пропущено {list((wanted-present).elements())}, лишние или повторены {list((present-wanted).elements())}.")
         counts = [0]*len(headers)
         for i, record in enumerate(expected):
             row = rows[i] if i < len(rows) else ()
-            flags = [j < len(row) and equal(row[j], v) for j, v in enumerate(record)]
+            flags = []
+            for j, v in enumerate(record):
+                has_cell = j < len(row)
+                is_formula = (sheet, i + 2, j + 1) in formulas
+                value = row[j] if has_cell else None
+                if v is None and (value is not None or is_formula):
+                    invented += 1
+                flags.append(has_cell and equal(value, v) and not (is_formula and value is None))
             counts = [n+int(ok) for n, ok in zip(counts, flags)]
-            if sheet == "Отклонения":
-                exact += int(all(flags))
-                invented += sum(v is None and j < len(row) and row[j] is not None for j, v in enumerate(record[:11]))
             if not all(flags):
+                bad_lines.add(source_lines[i] if sheet == "Отклонения" else record[0])
                 misses.append([sheet, i+2, [h for h, ok in zip(headers, flags) if not ok]])
         size = max(len(expected), len(rows))
         fields[sheet] = {h: (n/size if size else 1.0) for h, n in zip(headers, counts)}
-        schema &= len(rows) == len(expected)
-    # Отпечаток отражает порядок листов, значения, типы и порядок строк, независимо от метаданных ZIP.
-    raw = json.dumps(list(actual.items()), ensure_ascii=False, default=lambda v: v.isoformat() if isinstance(v, date) else str(v))
-    total = max(len(gold["Отклонения"])-1, sizes["Отклонения"], 1)
-    return {"schema": bool(schema), "rows": sizes, "exact": exact, "total": total,
-            "accuracy": exact/total, "fields": fields, "invented": invented, "errors": misses,
+    if not structure:
+        structure.extend(trace_errors(actual))
+    # Хеш v2 различает дату и текст ISO, а также формулы с одинаковым сохранённым значением.
+    raw = json.dumps([list(actual.items()), list(formulas.items())], ensure_ascii=False,
+                     default=lambda v: [type(v).__name__, v.isoformat()] if isinstance(v, date) else str(v))
+    exact = len(set(source_lines) - bad_lines)
+    total = max(len(source_lines), sizes["Отклонения"])
+    return {"schema": not structure, "schema_errors": structure, "rows": sizes, "exact": exact, "total": total,
+            "accuracy": exact/total if total else 1.0, "fields": fields, "invented": invented,
+            "errors": misses, "source_lines_with_errors": sorted(bad_lines), "hash_version": 2,
             "sha256": hashlib.sha256(raw.encode()).hexdigest()}
 
 
 def verify(folder, harness, output, dataset=GOLD.parent):
     reference = dataset/"Эталон.xlsx"
-    expected = Counter(r[-2] for r in content(reference)["Отклонения"][1:])
-    expected_counts = [sum(expected.values()), expected["В норме"], expected["Превышение"],
-                       sum(n for k,n in expected.items() if k.startswith("Исключение")), expected["Требуется уточнение"]]
+    reference_sheets = content(reference)
+    expected_counts = [value for _, value in expected_chat(reference_sheets)]
+    inputs = sorted((dataset/"Вход").glob("*.xlsx"))
     results = []
     for i in range(1, 4):
         dest = folder/f"run-{i}"
         report = dest/"Сверка.xlsx"
+        observation_errors = []
         if harness:
             log = json.loads((dest/"run.json").read_text(encoding="utf-8"))
             seconds = log["seconds"]
             summary = log["tool_output"]
+            event = log.get("event")
+            attached = event.get("attachments") if isinstance(event, dict) else None
+            if (not isinstance(attached, list) or not all(isinstance(p, str) for p in attached)
+                    or event.get("text") != "" or len(inputs) != 3
+                    or sorted(Path(p.replace("\\", "/")).name for p in attached) != sorted(p.name for p in inputs)):
+                observation_errors.append("Журнал не подтверждает запуск с пустым текстом и тремя исходными вложениями.")
+            observation_errors.extend(reply_errors(log.get("reply"), reference_sheets,
+                                                  strict_template=log.get("provider") == "GigaChat API"))
         else:
             started = time.perf_counter()
             call = [sys.executable, str(ROOT/"skill/scripts/reconcile.py"), "--output-dir", str(dest),
-                    *map(str, sorted((dataset/"Вход").glob("*.xlsx")))]
+                    *map(str, inputs)]
             proc = subprocess.run(call, check=True, capture_output=True, encoding="utf-8",
                                   env=dict(os.environ, PYTHONIOENCODING="utf-8"))
             seconds = round(time.perf_counter() - started, 3)
             summary = json.loads(proc.stdout)
-        if [summary[k] for k in ("rows", "normal", "exceeded", "exceptions", "questions")] != expected_counts:
-            raise ValueError("Итоги ответа не совпали с разметкой.")
-        results.append(dict(run=i, seconds=seconds, **score(report, reference)))
+        counts = [summary.get(k) for k in ("rows", "normal", "exceeded", "exceptions", "questions")]
+        if not all(type(v) is int for v in counts) or counts != expected_counts:
+            observation_errors.append("Итоги расчёта не совпали с независимой разметкой.")
+        if type(seconds) not in (int, float) or not 0 < seconds <= 60:
+            observation_errors.append("Время ответа должно быть положительным и не больше 60 секунд.")
+        results.append(dict(run=i, seconds=seconds, observation_errors=observation_errors, **score(report, reference)))
     stable = len({r["sha256"] for r in results}) == 1
-    passed = stable and all(r["schema"] and r["accuracy"] >= .95 and r["invented"] == 0
-                            and all(v >= .95 for cols in r["fields"].values() for v in cols.values())
-                            and r["seconds"] <= 60 for r in results)
+    passed = stable and all(passes_workbook(r) and not r["observation_errors"] for r in results)
     payload = {"mode": "агент" if harness else "скрипт", "consistent": stable, "passed": passed, "runs": results}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

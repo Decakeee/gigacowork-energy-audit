@@ -7,6 +7,25 @@ import re
 import sys
 
 
+# Модель выбирает действие; формулировки согласованы с ролью сотрудника.
+ACTIONS = {
+    "deviations": (
+        "Сопоставьте счёт с действующим нормативом.",
+        "Сопоставьте счёт с нормативом.",
+        "Сверьте период и объём в документах поставщика.",
+        "Сверьте объём со счётом.",
+        "Сверьте потребление и сумму без НДС с нормативом за месяц.",
+    ),
+    "exceptions": (
+        "Сверьте исходную строку с первичным документом.",
+        "Уточните причину у поставщика.",
+        "Проверьте основание.",
+        "Сверьте реквизиты.",
+        "Проверьте первичный документ и уточните недостающие данные.",
+    ),
+}
+
+
 def facts(summary):
     counts = {key: summary[key] for key in ("rows", "normal", "exceeded", "exceptions", "questions")}
     reasons = summary["reasons"]
@@ -29,6 +48,16 @@ def chat_reply(raw, summary):
     if not isinstance(result, dict):
         raise ValueError("Ожидается объект JSON.")
     expected = facts(summary)
+    if set(result) == {"deviations", "exceptions"}:
+        catalog = {
+            "deviations": {"compare_plan": "Сопоставьте счёт с действующим нормативом.",
+                           "compare_period": "Сверьте период и объём в документах поставщика."},
+            "exceptions": {"verify_source": "Сверьте исходную строку с первичным документом.",
+                           "verify_ids": "Сверьте реквизиты.", "ask_provider": "Уточните причину у поставщика."},
+        }
+        if any(not isinstance(result[k], str) or result[k] not in choices for k, choices in catalog.items()):
+            raise ValueError("Ожидаются два кода разрешённых действий сотрудника.")
+        result = dict(expected, advice={k: choices[result[k]] for k, choices in catalog.items()})
     if not check_counts(result.get("counts"), expected["counts"]):
         raise ValueError("Счётчики ответа расходятся с расчётом.")
     docs = result.get("documents")
@@ -54,13 +83,17 @@ def chat_reply(raw, summary):
     # Заголовки подставляет интерфейс. Не выдаём сгенерированные адреса ячеек и названия колонок.
     if re.search(r"столбц|столбец|колонк|ячейк", prose, re.I):
         raise ValueError("Укажите действие по документам без ссылок на отдельные ячейки или колонки.")
+    by_document = {f"Проверьте начисление по документу {doc}." for doc in expected["documents"]}
+    for role, value in advice.items():
+        if value.strip() not in ACTIONS[role] and not (role == "deviations" and value.strip() in by_document):
+            raise ValueError("Выберите дословно подходящее действие из разрешённых для " + role + ".")
     items = [f"{s} — {n}" for s,n in expected["reasons"].items()]
     hints = []
     if expected["counts"]["exceeded"]:
         hints.append(" ".join(filter(None, ["Отклонения.", summary.get("example_over"), advice["deviations"].strip()])))
     if expected["counts"]["exceptions"] or expected["counts"]["questions"]:
         cases = summary.get("examples_registry", [])
-        hints.append("Реестр исключений. " + (" ".join(cases) if cases else advice["exceptions"].strip()))
+        hints.append(" ".join(["Реестр исключений.", *cases, advice["exceptions"].strip()]))
     alerts = summary.get("monthly_alerts", [])
     for group in sorted(alerts, key=lambda a: not a["over"])[:1]:
         hints.append(f"{group['store']}, {group['period']}. {group['note']}")
@@ -70,6 +103,9 @@ def chat_reply(raw, summary):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--actions"]:
+        print(json.dumps(ACTIONS, ensure_ascii=False))
+        sys.exit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, help="Сохранённый JSON расчёта")
     parser.add_argument("draft", type=Path, help="Черновик ответа модели в JSON")

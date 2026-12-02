@@ -1,0 +1,233 @@
+"""Контракт между физическими ячейками выгрузки, решениями и сохранённым отчётом."""
+import sys
+import tempfile
+import unittest
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from openpyxl import Workbook, load_workbook
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skill/scripts"))
+from inputs import ALIASES, identifier, number, read_input
+from reconcile import run
+from rules import DUP, NORMAL, OVER, QUERY
+
+MONTH = date(2026, 1, 1)
+END = date(2026, 1, 31)
+BILL = ["id", "account", "meter", "period", "start", "end", "doc", "type", "qty", "unit", "net"]
+NORM = ["id", "period", "norm_qty", "unit", "norm_net", "version", "since"]
+STORE = ["id", "name", "account", "meter"]
+NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+
+
+def headers(keys):
+    return [ALIASES[key][0] for key in keys]
+
+
+def write(path, keys, data, prepare=None):
+    book = Workbook()
+    page = book.active
+    page.title = "Выгрузка за январь"
+    page.append(headers(keys))
+    for row in data:
+        page.append(row)
+    if prepare:
+        prepare(page)
+    book.save(path)
+    book.close()
+
+
+def bill(doc="Д-1", qty=90):
+    return ["ТТ-01", "00409", "С01", MONTH, MONTH, END, doc, "основное", qty, "кВт·ч", 100]
+
+
+class ExcelRegressions(unittest.TestCase):
+    def setUp(self):
+        space = tempfile.TemporaryDirectory()
+        self.addCleanup(space.cleanup)
+        self.root = Path(space.name)
+        self.bill = self.root / "Документы.xlsx"
+        self.norm = self.root / "Планы.xlsx"
+        self.store = self.root / "Точки.xlsx"
+        write(self.norm, NORM, [
+            ["ТТ-01", MONTH, 100, "кВт·ч", 100, "старая", date(2025, 6, 1)],
+            ["ТТ-01", MONTH, 110, "кВт·ч", 100, "текущая", MONTH],
+        ])
+        write(self.store, STORE, [["ТТ-01", "Магазин", "00409", "С01"]])
+
+    def report(self):
+        result = run([self.norm, self.bill, self.store], self.root / "выход")
+        workbook = load_workbook(result["file"])
+        self.addCleanup(workbook.close)
+        return result, workbook
+
+    def test_stale_dimensions_and_late_header(self):
+        def preamble(page):
+            page.insert_rows(1, 40)
+            page["A1"] = "Выгрузка финансового отдела"
+        write(self.bill, BILL, [bill(), bill("Д-2")], preamble)
+        broken_dimension = self.root / "исходные-строки.xlsx"
+        with ZipFile(self.bill) as src, ZipFile(broken_dimension, "w") as dst:
+            for name in src.namelist():
+                data = src.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    sheet = ET.fromstring(data)
+                    sheet.find("s:dimension", NS).set("ref", "A1:A1")
+                    data = ET.tostring(sheet, encoding="utf-8")
+                dst.writestr(name, data)
+        role, records = read_input(broken_dimension)
+        self.assertEqual(role, "charges")
+        self.assertEqual([r["line"] for r in records], [42, 43])
+
+    def test_repeated_header_can_reorder_columns_and_metadata_is_not_a_bill(self):
+        def next_page(page):
+            page.cell(3, 17, "Служебное примечание для оператора")
+            page.append(headers(BILL[::-1]))
+            page.append(bill("Д-2")[::-1])
+        write(self.bill, BILL, [bill()], next_page)
+        result, book = self.report()
+        self.assertEqual((result["rows"], result["normal"]), (2, 2))
+        self.assertEqual([(r[0], r[1]) for r in list(book["Журнал решений"].values)[1:]], [(2, "Д-1"), (5, "Д-2")])
+
+    def test_number_format_is_part_of_document_and_account(self):
+        def codes(page):
+            page["B2"] = 409
+            page["B2"].number_format = "00000"
+            page["G2"].number_format = '"Д-"0000'
+        write(self.bill, BILL, [bill(123), bill("Д-0123")], codes)
+        result, book = self.report()
+        self.assertEqual(result["normal"], 1)
+        log = book["Журнал решений"]
+        self.assertEqual((log["B2"].value, log["B2"].data_type), ("Д-0123", "s"))
+        self.assertEqual(log["F3"].value, DUP)
+        self.assertIn("строки 2", log["G3"].value)
+
+    def test_error_and_ambiguous_code_routed_to_review(self):
+        def bad_codes(page):
+            page["C3"] = 1234567890123456
+            page["B4"] = 409
+            page["B4"].number_format = "0.00"
+        write(self.bill, BILL, [bill("#N/A"), bill("Д-2"), bill("Д-3")], bad_codes)
+        _, book = self.report()
+        log = book["Журнал решений"]
+        self.assertEqual([log.cell(i, 6).value for i in (2, 3, 4)], [QUERY] * 3)
+        for line, text in [(2, "G2 (Номер документа): ошибка Excel #N/A"), (3, "длиннее 15 цифр"), (4, "неоднозначный числовой формат")]:
+            self.assertIn(text, log.cell(line, 1).comment.text)
+        self.assertIsNone(log["B2"].value)
+
+    def test_many_diagnostics_remain_attached_to_the_correct_source_and_amount(self):
+        charges = [bill(f"П-{i:03}", qty=100 + i) for i in range(120)]
+        for i in range(0, len(charges), 3):
+            charges[i][2] = "#REF!"
+        write(self.bill, BILL, charges)
+        summary, book = self.report()
+        self.assertEqual((summary["rows"], summary["questions"]), (120, 40))
+        journal = book["Журнал решений"]
+        details = book["Отклонения"]
+        registry = book["Реестр исключений"]
+        for i in range(len(charges)):
+            line = i + 2
+            trace = journal.cell(line, 1).comment.text
+            self.assertIn(f"«Документы.xlsx», лист «Выгрузка за январь», строка {line}.", trace)
+            self.assertNotIn(str(self.root), trace)
+            self.assertEqual((journal.cell(line, 2).value, details.cell(line, 3).value),
+                             (f"П-{i:03}", 100 + i))
+            if i % 3 == 0:
+                self.assertIn(f"C{line} (Счётчик): ошибка Excel #REF!", trace)
+                self.assertEqual(registry.cell(2 + i // 3, 1).hyperlink.location,
+                                 f"'Журнал решений'!A{line}")
+            else:
+                self.assertNotIn("#REF!", trace)
+
+    def test_source_rows_and_internal_links_survive_excel_round_trip(self):
+        write(self.bill, BILL, [bill(), bill()])
+        _, book = self.report()
+        log = book["Журнал решений"]
+        note = log["A2"].comment.text
+        self.assertIn("Начисление — «Документы.xlsx», лист «Выгрузка за январь», строка 2", note)
+        self.assertIn("Магазин — «Точки.xlsx», лист «Выгрузка за январь», строка 2", note)
+        self.assertIn("Норматив — «Планы.xlsx», лист «Выгрузка за январь», строка 3", note)
+        self.assertIn("Версия «текущая» действует с 01.01.2026.", note)
+        self.assertNotIn("Норматив —", log["A3"].comment.text)
+        self.assertEqual(book["Отклонения"]["L2"].hyperlink.location, "'Журнал решений'!A2")
+        self.assertEqual(book["Реестр исключений"]["A2"].hyperlink.location, "'Журнал решений'!A3")
+        self.assertEqual(log["F3"].hyperlink.location, "'Отклонения'!A3")
+
+    def test_ambiguous_rates_list_both_source_rows(self):
+        write(self.bill, BILL, [bill()])
+        write(self.norm, NORM, [
+            ["ТТ-01", MONTH, 100, "кВт·ч", 100, "А", MONTH],
+            ["ТТ-01", MONTH, 120, "кВт·ч", 100, "Б", MONTH],
+        ])
+        _, book = self.report()
+        trace = book["Журнал решений"]["A2"].comment.text
+        self.assertIn("Норматив-кандидат", trace)
+        self.assertIn("строка 2", trace)
+        self.assertIn("строка 3", trace)
+        self.assertIsNone(book["Отклонения"]["G2"].value)
+
+    def test_text_receipt_beginning_with_equals_is_kept_literal(self):
+        def literal(page):
+            page["G2"].data_type = "s"
+        write(self.bill, BILL, [bill("=ВХОД-1")], literal)
+        _, book = self.report()
+        ref = book["Журнал решений"]["B2"]
+        self.assertEqual((ref.value, ref.data_type), ("=ВХОД-1", "s"))
+
+    def test_formula_cache_and_uncalculated_row_are_distinguished(self):
+        def formulas(page):
+            page["I2"] = "=45+45"
+            page["I3"] = "=40+50"
+        write(self.bill, BILL, [bill(), bill("Д-2")], formulas)
+        # openpyxl пишет формулы без кеша. В первой строке воспроизводим
+        # сохранённый результат табличного редактора, вторую оставляем исходной.
+        original = self.root / "перед-кешированием.xlsx"
+        self.bill.rename(original)
+        with ZipFile(original) as src, ZipFile(self.bill, "w") as dst:
+            for name in src.namelist():
+                data = src.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    sheet = ET.fromstring(data)
+                    cell = sheet.find(".//s:c[@r='I2']", NS)
+                    self.assertEqual(cell.findtext("s:f", namespaces=NS), "45+45")
+                    cell.find("s:v", NS).text = "90"
+                    data = ET.tostring(sheet, encoding="utf-8")
+                dst.writestr(name, data)
+        _, book = self.report()
+        log = book["Журнал решений"]
+        self.assertEqual((log["F2"].value, log["F3"].value), (NORMAL, QUERY))
+        self.assertIn("результаты формул: I2", log["A2"].comment.text)
+        self.assertIn("I3 (Потребление): у формулы нет сохранённого результата", log["A3"].comment.text)
+        self.assertIsNone(book["Отклонения"]["C3"].value)
+
+    def test_multi_part_identifiers_do_not_merge_stores(self):
+        self.assertEqual(identifier("ТТ-01-02"), identifier("тт_1.2"))
+        self.assertNotEqual(identifier("ТТ-01-02"), identifier("ТТ-0102"))
+        self.assertEqual(identifier(0), "0")
+
+    def test_numeric_range_and_large_but_valid_percentage(self):
+        self.assertIsNone(number("1E309"))
+        self.assertIsNone(number("1E-324"))
+        self.assertEqual(number("0E-9999"), Decimal(0))
+        write(self.bill, BILL, [bill(qty="1E100")])
+        write(self.norm, NORM, [["ТТ-01", MONTH, "1E-250", "кВт·ч", 100, "А", MONTH]])
+        _, workbook = self.report()
+        row = workbook["Отклонения"]
+        self.assertEqual(row["L2"].value, OVER)
+        percent = row["I2"]
+        self.assertEqual(percent.data_type, "s")
+        self.assertTrue(percent.value.endswith("%"))
+        self.assertIn("диапазон", percent.comment.text)
+        self.assertEqual(row["F2"].data_type, "n")
+
+    def test_broken_charges_schema_is_not_mistaken_for_store_directory(self):
+        def missing_column(page):
+            page.cell(1, 9, "Черновой показатель")
+            page.cell(1, 12, "Название")
+        write(self.bill, BILL, [bill()], missing_column)
+        with self.assertRaisesRegex(ValueError, "Потребление"):
+            read_input(self.bill)

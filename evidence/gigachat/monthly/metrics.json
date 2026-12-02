@@ -5,8 +5,10 @@
   "runs": [
     {
       "run": 1,
-      "seconds": 1.85,
+      "seconds": 1.029,
+      "observation_errors": [],
       "schema": true,
+      "schema_errors": [],
       "rows": {
         "Отклонения": 22,
         "Реестр исключений": 8,
@@ -52,12 +54,16 @@
       },
       "invented": 0,
       "errors": [],
-      "sha256": "cbe14913d2255e9333dcd4c66cdf9c32a01713d9f2c2d023545da1a5344131a6"
+      "source_lines_with_errors": [],
+      "hash_version": 2,
+      "sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8"
     },
     {
       "run": 2,
-      "seconds": 1.839,
+      "seconds": 1.027,
+      "observation_errors": [],
       "schema": true,
+      "schema_errors": [],
       "rows": {
         "Отклонения": 22,
         "Реестр исключений": 8,
@@ -103,12 +109,16 @@
       },
       "invented": 0,
       "errors": [],
-      "sha256": "cbe14913d2255e9333dcd4c66cdf9c32a01713d9f2c2d023545da1a5344131a6"
+      "source_lines_with_errors": [],
+      "hash_version": 2,
+      "sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8"
     },
     {
       "run": 3,
-      "seconds": 1.813,
+      "seconds": 1.034,
+      "observation_errors": [],
       "schema": true,
+      "schema_errors": [],
       "rows": {
         "Отклонения": 22,
         "Реестр исключений": 8,
@@ -154,7 +164,9 @@
       },
       "invented": 0,
       "errors": [],
-      "sha256": "cbe14913d2255e9333dcd4c66cdf9c32a01713d9f2c2d023545da1a5344131a6"
+      "source_lines_with_errors": [],
+      "hash_version": 2,
+      "sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8"
     }
   ]
 }

@@ -9,7 +9,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from inputs import ROLES, number, read_input
 from report import create_report
-from response import facts
+from response import ACTIONS, facts
 
 
 def run(files, output_dir, config=None):
@@ -47,6 +47,7 @@ def main():
         if args.save_summary:
             path = args.output_dir / "Сверка.json"
             result["facts"] = facts(result)
+            result["allowed_advice"] = ACTIONS
             path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)

@@ -1,8 +1,11 @@
 """Порядок правил соответствует таблице бизнес-требований."""
 import calendar
+import unicodedata
 from collections import defaultdict
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from fractions import Fraction
+from typing import NamedTuple, Optional
 
 from inputs import day, energy, identifier, label, number, words
 
@@ -15,19 +18,100 @@ PARTIAL = "Исключение: неполный месяц"
 
 
 def plain(value):
-    return format(value, "f").rstrip("0").rstrip(".") if "." in format(value, "f") else format(value, "f")
+    if value == 0:
+        return "0"
+    text = format(value, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def exact_sum(values):
+    """Складывает десятичные факты, сохраняя значимые разряды самого мелкого слагаемого."""
+    numbers = [Decimal(v) for v in values if v != 0]
+    if not numbers:
+        return Decimal(0)
+    widest = max(n.adjusted() for n in numbers) - min(n.as_tuple().exponent for n in numbers) + 1
+    with localcontext() as ctx:
+        # Дополнительные разряды достаточны для переноса при сложении всех документов.
+        ctx.prec = max(1, widest + len(str(len(numbers))))
+        return sum(numbers, Decimal(0))
+
+
+def exceeds(actual, reference, threshold):
+    """Строгое сравнение исходных чисел, независимо от точности контекста Decimal."""
+    return Fraction(actual) * 100 > Fraction(reference) * (100 + Fraction(threshold))
+
+
+def document_key(value):
+    """Сохраняет ведущие нули, букву Ё и символ № в номере документа."""
+    return " ".join(unicodedata.normalize("NFC", label(value)).lower().split())
+
+
+def comparable(value, parse):
+    """Само значение при удачном разборе, иначе исходное написание для проверки копий."""
+    parsed = parse(value)
+    return label(value) if parsed is None else parsed
+
+
+def unit_key(value):
+    return "кВт·ч" if energy(value) else words(value)
+
+
+def different_fields(first, repeat):
+    """Фиксирует расхождения в полях, влияющих на решение по повторному документу."""
+    fields = (("qty", "потребление", number), ("net", "сумма без НДС", number),
+              ("unit", "единица измерения", unit_key), ("start", "начало периода", day),
+              ("end", "конец периода", day), ("account", "лицевой счёт", document_key),
+              ("meter", "счётчик", document_key))
+    return [title for field, title, parse in fields
+            if comparable(first.get(field), parse) != comparable(repeat.get(field), parse)]
+
+
+class ActiveNorm(NamedTuple):
+    """Действующая запись либо основание, по которому назначить норматив нельзя."""
+    row: Optional[dict]
+    reason: str = ""
+    action: str = ""
+    candidates: tuple = ()
+
+
+MISSING_NORM = ActiveNorm(None, "Нет норматива", "Запросить действующий норматив на этот месяц.")
+
+
+def select_norm(period, rows):
+    """Выбирает норматив один раз на магазин и месяц, до обработки документов."""
+    dated = [(day(row["since"]), row) for row in rows]
+    if any(since is None for since, _ in dated):
+        return ActiveNorm(None, "Неизвестна дата действия норматива", "Уточнить дату действия версии.",
+                          tuple(row for since, row in dated if since is None))
+    eligible = [(since, row) for since, row in dated if since <= period]
+    if not eligible:
+        return MISSING_NORM
+    latest = max(since for since, _ in eligible)
+    active = [row for since, row in eligible if since == latest]
+    if len(active) > 1:
+        variants = {(label(row["version"]), unit_key(row["unit"]),
+                     comparable(row["norm_qty"], number), comparable(row["norm_net"], number))
+                    for row in active}
+        if len(variants) > 1:
+            return ActiveNorm(None, "Неоднозначная версия норматива",
+                              "Согласовать единственную действующую запись.", tuple(active))
+    # Копии одной редакции эквивалентны по всем полям расчёта. Для ссылки
+    # используем первую физическую строку, в том числе при перестановке массива.
+    return ActiveNorm(min(active, key=lambda row: row.get("line", 0)))
 
 
 def indexes(stores, norms):
     directory, rates = defaultdict(list), defaultdict(list)
     for row in stores:
-        directory[identifier(row["id"])].append(row)
+        directory[identifier(label(row["id"]))].append(row)
     for row in norms:
-        rates[identifier(row["id"]), day(row["period"], month=True)].append(row)
-    return directory, rates
+        period = day(row["period"], month=True)
+        if period is not None:
+            rates[identifier(label(row["id"])), period].append(row)
+    return directory, {key: select_norm(key[1], rows) for key, rows in rates.items()}
 
 
-def decide(row, directory, rates, seen, thresholds):
+def decide(row, directory, rates, seen, thresholds, trace=None):
     raw = label(row["id"])
     store = identifier(raw)
     period = day(row["period"], month=True)
@@ -45,16 +129,28 @@ def decide(row, directory, rates, seen, thresholds):
             reason = ("Некорректное поле: " if label(raw_value) else "Нет поля: ") + field
             return result(1, QUERY, reason, "Проверить исходную выгрузку.")
     if len(known_ids) != 1:
+        if trace is not None and known_ids:
+            trace["store_candidates"] = known_ids
         reason = "Магазин не найден" if not known_ids else "Неоднозначный ID магазина"
         return result(2, QUERY, reason, "Сверить ID со справочником магазинов.")
+    if trace is not None:
+        trace["store"] = known_ids[0]
 
-    doc, kind = words(row["doc"]), words(row["type"])
+    doc, kind = document_key(row["doc"]), words(row["type"])
     if not doc or not kind:
         return result(3, QUERY, "Нет номера документа или типа начисления", "Уточнить реквизиты документа.")
     key = store, period, doc, kind
     if key in seen:
-        return result(3, DUP, f"Дубль исходной строки {seen[key]}", "Проверить повтор документа.")
-    seen[key] = row["line"]
+        first = seen[key]
+        reason = f"Дубль исходной строки {first['line']}"
+        differences = different_fields(first, row)
+        if differences:
+            if trace is not None:
+                trace["conflicting_duplicate"] = first
+            return result(3, DUP, reason + ". Различаются поля: " + ", ".join(differences),
+                          "Сопоставить обе строки с первичным документом и уточнить верные значения.")
+        return result(3, DUP, reason, "Проверить повтор документа.")
+    seen[key] = row
     if kind == "перерасчет":
         return result(4, RECALC, "Корректировка ранее начисленного периода", "Сверить с исходным документом.")
     if kind != "основное":
@@ -82,18 +178,14 @@ def decide(row, directory, rates, seen, thresholds):
         return result(2, QUERY, "Реквизиты: " + ", ".join(issues),
                       "Сверить реквизиты с договором и актом установки или замены счётчика на дату начисления.")
 
-    candidates = rates.get((store, period), [])
-    dated = [(day(n["since"]), n) for n in candidates]
-    if any(d is None for d, _ in dated):
-        return result(6, QUERY, "Неизвестна дата действия норматива", "Уточнить дату действия версии.")
-    eligible = [(d, n) for d, n in dated if d <= period]
-    if not eligible:
-        return result(6, QUERY, "Нет норматива", "Запросить действующий норматив на этот месяц.")
-    latest = max(d for d, _ in eligible)
-    active = [n for d, n in eligible if d == latest]
-    if len(active) != 1:
-        return result(6, QUERY, "Неоднозначная версия норматива", "Согласовать единственную действующую запись.")
-    norm = active[0]
+    selected = rates.get((store, period), MISSING_NORM)
+    norm = selected.row
+    if norm is None:
+        if trace is not None and selected.candidates:
+            trace["norm_candidates"] = selected.candidates
+        return result(6, QUERY, selected.reason, selected.action)
+    if trace is not None:
+        trace["norm"] = norm
     nq, nn = number(norm["norm_qty"]), number(norm["norm_net"])
     if not label(norm["version"]) or nq is None or nn is None or nq <= 0 or nn <= 0:
         return result(6, QUERY, "Некорректный норматив или версия", "Уточнить версию и положительные нормативы.")
@@ -102,9 +194,8 @@ def decide(row, directory, rates, seen, thresholds):
     if net is None or net < 0 or qty < 0:
         return result(8, QUERY, "Некорректная сумма без НДС или потребление", "Проверить исходные числовые поля.")
 
-    dq, dn = qty - nq, net - nn
-    # Сравнение произведений сохраняет точную границу до округления процентов для вывода.
-    flagged = dq * 100 > nq * thresholds[0] or dn * 100 > nn * thresholds[1]
+    dq, dn = exact_sum((qty, nq.copy_negate())), exact_sum((net, nn.copy_negate()))
+    flagged = exceeds(qty, nq, thresholds[0]) or exceeds(net, nn, thresholds[1])
     values[4:11] = [nq, nn, label(norm["version"]), dq, dq / nq, dn, dn / nn]
     reason = (f"Энергия {plain(qty)} / {plain(nq)} кВт·ч, "
               f"сумма {plain(net)} / {plain(nn)} руб. без НДС. "

@@ -1,0 +1,44 @@
+"""Связывает реальные модельные прогоны с байтами поставки и независимыми эталонами."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from verify import ROOT, verify
+from gigachat_run import chat_reply
+
+DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц"}
+
+
+def check(directory, package, output):
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    for name, folder in DATASETS.items():
+        dataset = ROOT / "fixtures" / folder
+        filenames = sorted(p.name for p in (dataset / "Вход").glob("*.xlsx"))
+        for run in range(1, 4):
+            path = directory / name / f"run-{run}" / "run.json"
+            log = json.loads(path.read_text(encoding="utf-8"))
+            if log.get("agent_zip_sha256") != digest:
+                raise ValueError(f"{name}/{run}: архив в журнале отличается от поставки.")
+            if log.get("provider") != "GigaChat API" or not log.get("model", "").startswith("GigaChat"):
+                raise ValueError(f"{name}/{run}: отсутствует идентификация стенда и модели.")
+            event = log.get("event", {})
+            if event.get("text") != "" or sorted(event.get("attachments", [])) != filenames:
+                raise ValueError(f"{name}/{run}: событие запуска расходится с набором.")
+            if not log.get("attempts") or log["attempts"][-1].get("validation_error"):
+                raise ValueError(f"{name}/{run}: нет принятого черновика модели.")
+            if log["attempts"][-1]["raw_reply"] != log["raw_reply"] or chat_reply(
+                    log["raw_reply"], log["tool_output"]) != log["reply"]:
+                raise ValueError(f"{name}/{run}: видимый ответ не воспроизводится из черновика модели.")
+        if not verify(directory/name, True, output/(name+".json"), dataset):
+            raise ValueError(f"{name}: контрольная серия не прошла пороги.")
+    print("Три набора, девять запусков. SHA-256 поставки " + digest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence", type=Path, default=ROOT/"evidence/gigachat")
+    parser.add_argument("--package", type=Path, default=ROOT/"submission/01-agent.zip")
+    parser.add_argument("--out", type=Path, default=ROOT/"build/evidence-check")
+    args = parser.parse_args()
+    check(args.evidence, args.package, args.out)

@@ -16,5 +16,7 @@
       "seconds": 4.218,
       "monthly_over": 10
     }
-  ]
+  ],
+  "сборка": "399b179049124870f51ce02a088643bb5faf696d80c830449db95bedd9cafd0c",
+  "новый_замер": "../benchmark.json"
 }

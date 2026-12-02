@@ -1,14 +1,31 @@
 """Локальная сверка результатов из пространства заказчика с независимым эталоном."""
 import argparse
-from collections import Counter
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
-import re
 import sys
 from zipfile import BadZipFile
 
-from verify import ROOT, content, score
+from chat_audit import reply_errors
+from verify import ROOT, content, passes_workbook, score
+
+MANIFEST = "набор.json"
+
+
+def snapshot(dataset):
+    """Фиксирует байты входных книг и эталона до выдачи задания оператору."""
+    inputs = sorted((dataset/"Вход").glob("*.xlsx"))
+    if len(inputs) != 3:
+        raise ValueError(f"В каталоге {dataset/'Вход'} должно быть три файла XLSX.")
+    hashes = {}
+    for path in [*inputs, dataset/"Эталон.xlsx"]:
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        hashes[path.relative_to(dataset).as_posix()] = digest.hexdigest()
+    return {"version": 1, "sha256": hashes}
 
 
 def datasets(blind):
@@ -18,34 +35,34 @@ def datasets(blind):
 
 
 def prepare(folder, sets):
+    manifests = {group: snapshot(dataset) for group, dataset in sets.items()}
     folder.mkdir(parents=True, exist_ok=False)
     for group in sets:
+        (folder/group).mkdir()
+        (folder/group/MANIFEST).write_text(json.dumps(manifests[group], ensure_ascii=False, indent=2), encoding="utf-8")
         for i in range(1,4):
             task = folder/group/f"run-{i}"
             task.mkdir(parents=True)
-            form = {"task_id":"", "sent_at":"", "file_ready_at":"", "input_text":None,
+            form = {"dataset_manifest":MANIFEST, "task_id":"", "sent_at":"", "file_ready_at":"", "input_text":None,
                     "attachment_names":[], "agent_selected":None, "downloaded_from_chat":None}
             (task/"наблюдение.json").write_text(json.dumps(form, ensure_ascii=False, indent=2),encoding="utf-8")
 
 
 def elapsed(form):
+    if not all(isinstance(form.get(k), str) for k in ("sent_at", "file_ready_at")):
+        raise ValueError("Обе отметки времени должны быть строками ISO 8601.")
     start, end = [datetime.fromisoformat(form[k].replace("Z","+00:00")) for k in ("sent_at","file_ready_at")]
     if start.utcoffset() is None or end.utcoffset() is None:
         raise ValueError("Для обеих отметок времени нужен часовой пояс.")
     return (end-start).total_seconds()
 
 
-def expected_chat(sheets):
-    counts = Counter(r[-2] for r in sheets["Отклонения"][1:])
-    statuses = [sum(counts.values()), counts["В норме"], counts["Превышение"],
-                sum(v for k,v in counts.items() if k.startswith("Исключение")), counts["Требуется уточнение"]]
-    return list(zip(("Проверено строк","В норме","Превышений","Исключений","Требуют уточнения"), statuses))
-
-
 def inspect(task, dataset, used_ids):
     form = json.loads((task/"наблюдение.json").read_text(encoding="utf-8-sig"))
-    identity = str(form["task_id"] or "").strip()
+    identity = form["task_id"].strip() if isinstance(form["task_id"], str) else ""
     errors = []
+    if "dataset_manifest" in form and not (task.parent/MANIFEST).is_file():
+        errors.append("Утерян слепок набора, сохранённый перед запуском.")
     if not identity or identity in used_ids:
         errors.append("Отсутствует уникальный идентификатор задачи.")
     used_ids.add(identity)
@@ -58,45 +75,43 @@ def inspect(task, dataset, used_ids):
         errors.append("Время вне интервала (0; 60] секунд.")
     reference = dataset/"Эталон.xlsx"
     result = score(task/"Сверка.xlsx", reference)
-    if (not result["schema"] or result["invented"] or result["accuracy"] < .95
-            or any(v < .95 for fields in result["fields"].values() for v in fields.values())):
+    if not passes_workbook(result):
         errors.append("Файл расходится с требованиями к схеме, точности или пропускам.")
     reply = (task/"ответ.txt").read_text(encoding="utf-8-sig")
-    sheets = content(reference)
-    for name,value in expected_chat(sheets):
-        matches = re.findall(r"(?<!\w)" + re.escape(name) + r"\s*:\s*(\d+)\b(?![.,]\d)", reply, re.I)
-        if matches != [str(value)]:
-            errors.append(f"Проверить счётчик «{name}» в чате.")
-    if "черновик уведомления" not in reply.casefold() or "сверка.xlsx" not in reply.casefold():
-        errors.append("Проверить наличие уведомления и файла в сохранённом ответе.")
-    notification = reply.partition("Черновик уведомления.")[2]
-    docs = [str(r[1]) for r in sheets["Журнал решений"][1:] if r[-2] == "Превышение"]
-    if any(not re.search(r"(?<![\w-])" + re.escape(doc) + r"(?![\w-])", notification) for doc in docs[:5]):
-        errors.append("В уведомлении пропущен документ с превышением.")
-    months = {(r[0],r[1]):r[-1] for r in sheets["Отклонения"][1:] if "Месяц: сверено" in str(r[-1])}
-    over = sum("порог превышен." in reason for reason in months.values())
-    partial = sum("Вне итога:" in reason for reason in months.values())
-    if over or partial:
-        expected = f"Месячных превышений по сверенным документам: {over}; групп с неполным составом: {partial}."
-        if expected not in notification:
-            errors.append("Месячные предупреждения в чате расходятся с эталоном.")
+    errors.extend(reply_errors(reply, content(reference)))
     return {"seconds": seconds, "errors": errors, "workbook": result}
 
 
 def review(folder, sets):
     groups, used = {}, set()
     for group, dataset in sets.items():
+        manifest_path = folder/group/MANIFEST
+        unchanged = None
+        input_errors = []
+        if manifest_path.exists():
+            try:
+                before = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+                after = snapshot(dataset)
+                unchanged = before == after
+                if not unchanged:
+                    changed = sorted(name for name in set(before["sha256"]) | set(after["sha256"])
+                                     if before["sha256"].get(name) != after["sha256"].get(name))
+                    input_errors.append("Изменился исходный набор или его слепок: " + ", ".join(changed))
+            except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
+                unchanged = False
+                input_errors.append(f"Не удалось подтвердить исходный набор: {exc}")
         runs = []
         for i in range(1,4):
             try:
                 run = inspect(folder/group/f"run-{i}", dataset, used)
-            except (OSError, ValueError, TypeError, KeyError, BadZipFile) as exc:
+            except (OSError, ValueError, TypeError, KeyError, SyntaxError, BadZipFile) as exc:
                 run = {"errors":[f"Не удалось прочитать материалы: {exc}"]}
             runs.append(run)
         hashes = [r["workbook"]["sha256"] for r in runs if "workbook" in r]
         stable = len(hashes) == 3 and len(set(hashes)) == 1
-        groups[group] = {"consistent":stable, "passed":stable and all(not r["errors"] for r in runs), "runs":runs}
-    return {"technical_pass":all(g["passed"] for g in groups.values()), "groups":groups}
+        groups[group] = {"consistent":stable, "dataset_unchanged":unchanged, "dataset_errors":input_errors,
+                         "passed":stable and not input_errors and all(not r["errors"] for r in runs), "runs":runs}
+    return {"technical_pass":bool(groups) and all(g["passed"] for g in groups.values()), "groups":groups}
 
 
 if __name__ == "__main__":
