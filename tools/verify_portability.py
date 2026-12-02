@@ -191,7 +191,7 @@ def main():
     rendered = json.dumps(evidence, ensure_ascii=False, indent=2) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(rendered, encoding="utf-8")
+        args.out.write_bytes(rendered.encode("utf-8"))
     print(rendered, end="")
 
 

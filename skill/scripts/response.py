@@ -120,10 +120,17 @@ if __name__ == "__main__":
     parser.add_argument("summary", type=Path, help="Сохранённый JSON расчёта")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("draft", nargs="?", type=Path, help="Черновик ответа модели в JSON")
+    mode.add_argument("--select", nargs=2, metavar=("ОТКЛОНЕНИЯ", "РЕЕСТР"),
+                      help="Два выбранных кода действий. Черновик на диске не нужен.")
     mode.add_argument("--facts-only", action="store_true", help="Выдать готовые итоги при недоступности модели")
     args = parser.parse_args()
     try:
         summary = json.loads(args.summary.read_text(encoding="utf-8-sig"))
-        print(factual_reply(summary) if args.facts_only else chat_reply(args.draft.read_text(encoding="utf-8-sig"), summary))
+        if args.facts_only:
+            print(factual_reply(summary))
+        else:
+            raw = (json.dumps(dict(zip(("deviations", "exceptions"), args.select)))
+                   if args.select else args.draft.read_text(encoding="utf-8-sig"))
+            print(chat_reply(raw, summary))
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"Проверка ответа: {error}")

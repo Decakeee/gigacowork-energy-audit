@@ -157,9 +157,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, help="Новый каталог серии")
     parser.add_argument("--ca-file", type=Path, help="PEM с сертификатами для этого соединения")
     parser.add_argument("--both", action="store_true", help="Проверить оба набора из раздела fixtures")
-    parser.add_argument("--all", action="store_true", help="Проверить все три набора из раздела fixtures")
+    parser.add_argument("--all", action="store_true", help="Проверить базовый набор, магазины, месяцы и зимнюю пачку")
+    parser.add_argument("--dataset", type=Path, help="Один контрольный набор с Вход/ и Эталон.xlsx")
     parser.add_argument("--package", type=Path, help="Запустить скрипты и системный промпт из архива агента")
     args = parser.parse_args()
+    if args.dataset and (args.both or args.all):
+        parser.error("--dataset выбирает один набор и используется отдельно от --all и --both.")
     folder = args.out or ROOT / "build/gigachat" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     try:
         ctx = ssl.create_default_context(cafile=args.ca_file)
@@ -185,10 +188,10 @@ if __name__ == "__main__":
                 folder.mkdir(parents=True, exist_ok=False)
                 groups = [("base",ROOT/"fixtures"), ("stores",ROOT/"fixtures/Магазины")]
                 if args.all:
-                    groups.append(("monthly", ROOT/"fixtures/Месяц"))
+                    groups.extend([("monthly", ROOT/"fixtures/Месяц"), ("winter", ROOT/"fixtures/Зима")])
                 passed = [series(folder/name, key, ctx, dataset, skill, digest)
                           for name, dataset in groups]
                 sys.exit(0 if all(passed) else 1)
-            sys.exit(0 if series(folder, key, ctx, skill=skill, package_digest=digest) else 1)
+            sys.exit(0 if series(folder, key, ctx, args.dataset or ROOT/"fixtures", skill, digest) else 1)
     except (RuntimeError, ValueError, OSError, HTTPException, EOFError, IndexError, KeyError, TypeError) as exc:
         sys.exit(f"Серия не завершена: {exc}")

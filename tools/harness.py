@@ -151,7 +151,7 @@ def compact_evidence(folder, target, dataset):
                         "model_error": log.get("model_error"), "exact": metric["exact"], "total": metric["total"],
                         "accuracy": metric["accuracy"], "invented": metric["invented"],
                         "workbook_content_sha256": metric["sha256"],
-                        "reply_sha256": hashlib.sha256(log["reply"].encode("utf-8")).hexdigest(),
+                        "reply_sha256": hashlib.sha256(log["reply"].encode("utf-8")).hexdigest(), "reply": log["reply"],
                         "observation_errors": metric["observation_errors"]})
     result = {"provider": log["provider"], "model": log["model"], "dataset": dataset.name,
               "agent_zip_sha256": log["agent_zip_sha256"], "event": log["event"],

@@ -1,7 +1,10 @@
 """Пользовательские рекомендации ограничены решениями, доступными супервайзеру."""
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skill/scripts"))
@@ -40,3 +43,19 @@ class ReplyContract(unittest.TestCase):
         for bad in (dict(codes, exceptions="approve"), dict(codes, deviations=[]), dict(codes, rows=100)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 chat_reply(json.dumps(bad), self.summary)
+
+    def test_select_prints_checked_reply_without_creating_a_draft(self):
+        codes = {"deviations": "compare_period", "exceptions": "verify_source"}
+        script = Path(__file__).resolve().parents[1] / "skill/scripts/response.py"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "Сверка.json"
+            path.write_text(json.dumps(self.summary), encoding="utf-8")
+            args = [sys.executable, str(script), str(path), "--select", *codes.values()]
+            env = dict(os.environ, PYTHONIOENCODING="utf-8")
+            result = subprocess.run(args, cwd=folder, env=env, encoding="utf-8", capture_output=True, check=True)
+            self.assertEqual(result.stdout.strip(), chat_reply(json.dumps(codes), self.summary))
+            self.assertEqual(list(path.parent.iterdir()), [path])
+            args[-1] = "неизвестное_действие"
+            rejected = subprocess.run(args, cwd=folder, env=env, encoding="utf-8", capture_output=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertEqual(rejected.stdout, "")

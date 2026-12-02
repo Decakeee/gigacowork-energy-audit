@@ -33,8 +33,16 @@ jobs:
           python tools/package.py
           cmp build/submission/01-agent.zip submission/01-agent.zip
           cmp build/submission/02-test-data.zip submission/02-test-data.zip
+      - name: Зимний набор, точность флагов по документам и отрицательная пачка
+        if: matrix.python == '3.12'
+        run: |
+          python tools/package.py --winter build/additional/winter-control.zip
+          python tools/document_metrics.py --check evidence/document-metrics.json --keep-dir build/document-controls
       - name: Сверить журналы реального GigaChat с текущим архивом и эталонами
         run: python tools/check_evidence.py
+      - name: Перепроверить скачанные книги и ответы из интерфейса GigaCowork
+        if: matrix.python == '3.12'
+        run: python tools/check_downloads.py
       - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов
         if: matrix.python == '3.12'
         run: |
@@ -53,6 +61,9 @@ jobs:
             build/stores-metrics.json
             build/monthly/
             build/monthly-metrics.json
+            build/additional/
+            build/document-controls/*/run-*/Сверка.xlsx
+            build/document-controls/negative-fixture/
 
   release-windows:
     name: Установка и запуск комплекта на Windows

@@ -1,6 +1,6 @@
 {
   "provider": "GigaChat API",
-  "started_utc": "2026-12-02T15:08:07.104429+00:00",
+  "started_utc": "2026-12-02T16:16:21.407063+00:00",
   "event": {
     "text": "",
     "attachments": [
@@ -9,7 +9,7 @@
       "Точки.xlsx"
     ]
   },
-  "agent_zip_sha256": "54523f27b00c72b1f495d5afcc6311650831a11d4e0e49c29341f87e7202b7c2",
+  "agent_zip_sha256": "ed7e4a51e9d7e4960d5125352e3bf5dd53bac0b05a40bc883d8b4f72cf056c20",
   "tool_output": {
     "file": "Сверка.xlsx",
     "rows": 25,
@@ -96,22 +96,22 @@
     {
       "raw_reply": "{\"deviations\":\"compare_plan\",\"exceptions\":\"verify_source\"}",
       "usage": {
-        "prompt_tokens": 481,
+        "prompt_tokens": 267,
         "completion_tokens": 14,
-        "total_tokens": 495,
-        "precached_prompt_tokens": 0
+        "total_tokens": 281,
+        "precached_prompt_tokens": 237
       }
     }
   ],
   "model": "GigaChat-2:2.0.30.01",
   "usage": {
-    "prompt_tokens": 481,
+    "prompt_tokens": 267,
     "completion_tokens": 14,
-    "total_tokens": 495,
-    "precached_prompt_tokens": 0
+    "total_tokens": 281,
+    "precached_prompt_tokens": 237
   },
   "raw_reply": "{\"deviations\":\"compare_plan\",\"exceptions\":\"verify_source\"}",
   "reply": "Проверено строк: 25. В норме: 11. Превышений: 4. Исключений: 3. Требуют уточнения: 7.\n\nНекорректное поле: потребление — 2, Даты покрывают часть календарного месяца — 1, Дубль документа — 1\n\nОтклонения. Документ К-13. Энергия 891 / 900 кВт·ч, сумма 4954.5 / 4500 руб. без НДС. Пороги 10% и 10%. Сопоставьте счёт с действующим нормативом.\n\nРеестр исключений. Документ К-16 — Некорректное поле: потребление. Проверить исходную выгрузку. Сверьте исходную строку с первичным документом.\n\nЧерновик уведомления. Проверьте начисления по документам К-13, К-01, К-18, К-04. В реестре 10 строк для ручной проверки.\n\n[Сверка.xlsx](Сверка.xlsx)",
   "reply_source": "model",
-  "seconds": 1.016
+  "seconds": 1.169
 }

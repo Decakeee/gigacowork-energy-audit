@@ -8,7 +8,7 @@ from verify import ROOT, verify
 from gigachat_run import chat_reply, model_brief
 from replay import replay
 
-DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц"}
+DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
 
 
 def check(directory, package, output):
@@ -39,7 +39,7 @@ def check(directory, package, output):
                 raise ValueError(f"{name}/{run}: сохранённая книга расходится с повторным расчётом: {rebuilt}")
         if not verify(directory/name, True, output/(name+".json"), dataset):
             raise ValueError(f"{name}: контрольная серия не прошла пороги.")
-    print("Три набора, девять запусков. SHA-256 поставки " + digest)
+    print(f"Наборов: {len(DATASETS)}, запусков: {len(DATASETS) * 3}. SHA-256 поставки {digest}")
 
 
 if __name__ == "__main__":

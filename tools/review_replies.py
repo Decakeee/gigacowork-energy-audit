@@ -10,7 +10,7 @@ from chat_audit import reply_errors
 from verify import ROOT, content, score
 
 
-DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц"}
+DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
 LINK = "[Сверка.xlsx](Сверка.xlsx)"
 
 
@@ -76,16 +76,16 @@ def archived_replies(root, package_sha):
             if log["agent_zip_sha256"] != package_sha or log["reply_source"] != "model" or log["provider"] != "GigaChat API":
                 raise ValueError(f"{path.name}: журнал не относится к модельному прогону опубликованного архива.")
             yield log["provider"], group, i, log["started_utc"], log["reply"]
-    # Компактный протокол хранит текст один раз. У каждого запуска свой отпечаток ответа.
-    archive = read(root / "evidence/codex/v1.3.0.json")
+    # У каждого запуска есть собственный видимый текст и его отпечаток.
+    archive = read(root / "evidence/codex/v1.5.0.json")
     if archive["agent_zip_sha256"] != package_sha or archive["provider"] != "Codex CLI":
         raise ValueError("Протокол Codex относится к другому архиву или стенду.")
-    reply = archive["last_reply"]
     if [r["run"] for r in archive["runs"]] != [1, 2, 3]:
         raise ValueError("Для переоценки нужны все три исходных запуска Codex.")
     base_book = root / "evidence/gigachat/base/run-1/Сверка.xlsx"
     measured = score(base_book, root / "fixtures/Эталон.xlsx")
     for row in archive["runs"]:
+        reply = row["reply"]
         if row["reply_source"] != "model" or row["reply_sha256"] != digest(reply.encode("utf-8")):
             raise ValueError(f"Codex {row['run']}. Полный текст этого ответа не подтверждён его отпечатком.")
         if (archive["content_hash_version"] != measured["hash_version"] or

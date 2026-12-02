@@ -42,7 +42,7 @@ class ReplyReviewTests(unittest.TestCase):
                 new = root / path
                 new.parent.mkdir(parents=True, exist_ok=True)
                 new.write_bytes((ROOT / path).read_bytes())
-            source = Path("evidence/codex/v1.3.0.json")
+            source = Path("evidence/codex/v1.5.0.json")
             logs = read(ROOT / source)
             logs["runs"][0]["reply_sha256"] = "0" * 64
             (root / source).parent.mkdir(parents=True)

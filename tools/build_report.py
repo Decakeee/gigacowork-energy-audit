@@ -1,8 +1,12 @@
 """Вёрстка отчёта для приёмки. Таблицы результатов читаются из опубликованных протоколов."""
 import argparse
+from collections import Counter
+import csv
+from datetime import datetime
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 from statistics import median
 from urllib.parse import quote
 from xml.sax.saxutils import escape
@@ -16,17 +20,20 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, Table, TableStyle
 
+from chat_audit import expected_chat
+from verify import content
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
-TAG = "v1.4.0"
+TAG = "v1.5.0"
 SOURCE = f"{URL}/blob/{TAG}"
+HISTORY = f"{URL}/blob/v1.4.0"
+GROUPS = (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц"), ("winter", "Зима"))
 W, H = A4
 M = 43
 WIDTH = W - 2 * M
-INK, MUTED, RULE = "#172E35", "#47616A", "#AFBFC0"
-PAPER, WHITE, PINE, TINT = "#FCFAF5", "#FFFFFF", "#0B5D58", "#DDEEE3"
-DARK, MINT, OCHRE = "#142F37", "#BCE7C8", "#F8B77C"
+INK, MUTED, RULE = "#24272B", "#464D55", "#B7BDC3"
+NAVY, TINT = "#193853", "#F2F4F6"
 
 
 def read(name):
@@ -51,7 +58,9 @@ def fonts():
 def text(c, x, top, value, size=10.4, font="Sans", color=INK, width=WIDTH, leading=None):
     style = ParagraphStyle("текст", fontName=font, fontSize=size, leading=leading or size * 1.36,
                            textColor=HexColor(color), splitLongWords=False)
-    paragraph = Paragraph(escape(str(value)), style)
+    # Не разрываем разряды суммы или количества энергии на границе строки.
+    rendered = re.sub(r"(?<=\d) (?=\d{3}(?:[.,\s%]|$))", "\u00a0", str(value))
+    paragraph = Paragraph(escape(rendered), style)
     _, height = paragraph.wrap(width, H)
     if top + height > H - 47:
         raise ValueError(f"Стр. {c.getPageNumber()} выходит за нижнее поле: {value}")
@@ -65,16 +74,11 @@ def rule(c, x, top, width, color=RULE, weight=.65):
     c.line(x, H-top, x+width, H-top)
 
 
-def box(c, x, top, width, height, color):
-    c.setFillColor(HexColor(color))
-    c.rect(x, H - top - height, width, height, stroke=0, fill=1)
-
-
-def label(c, x, top, value, color=PINE):
+def label(c, x, top, value, color=NAVY):
     return text(c, x, top, value, 9.0, "Strong", color, width=W-x-M)
 
 
-def link(c, x, top, title, target, color=PINE):
+def link(c, x, top, title, target, color=NAVY):
     w = pdfmetrics.stringWidth(title, "Strong", 9.2)
     if x+w > W-M:
         raise ValueError(f"Ссылка за полем: {title}")
@@ -89,12 +93,14 @@ def table(c, top, headers, rows, fractions, size=10):
     def cell(value, heading, index):
         style = ParagraphStyle("ячейка", fontName="Strong" if heading or index == 0 else "Sans",
                                fontSize=size-.6 if heading else size, leading=size*1.35,
-                               textColor=HexColor(PINE if heading else INK))
+                               textColor=HexColor(NAVY if heading else INK))
         return Paragraph(escape(str(value)), style)
     matrix = [[cell(s, True, i) for i, s in enumerate(headers)]]
     matrix += [[cell(s, False, i) for i, s in enumerate(row)] for row in rows]
     item = Table(matrix, colWidths=widths, hAlign="LEFT", style=TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), HexColor(TINT)), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEABOVE", (0, 0), (-1, 0), .75, HexColor(RULE)),
+        ("LINEBELOW", (0, 0), (-1, 0), .75, HexColor(RULE)),
         ("LINEBELOW", (0, 1), (-1, -1), .45, HexColor(RULE)), ("LEFTPADDING", (0, 0), (-1, -1), 8),
         ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
@@ -105,41 +111,38 @@ def table(c, top, headers, rows, fractions, size=10):
     return top + height
 
 
-def footer(c, chapter, dark=False):
-    color = MINT if dark else MUTED
-    rule(c, M, H-42, WIDTH, color)
+def footer(c, chapter):
+    rule(c, M, H-42, WIDTH)
     c.setFont("Sans", 8.4)
-    c.setFillColor(HexColor(color))
+    c.setFillColor(HexColor(MUTED))
     c.drawString(M, 25, f"GigaCowork   /   Сверка начислений     ·     {chapter}")
-    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / 08")
+    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / 10")
     c.showPage()
 
 
 def page(c, chapter, title, intro):
     c.bookmarkPage(chapter)
     c.addOutlineEntry(title, chapter)
-    box(c, 0, 0, W, H, PAPER)
     label(c, M, 29, chapter.upper())
     rule(c, M, 50, WIDTH)
-    end = text(c, M, 71, title, 31, "Serif", leading=36)
+    end = text(c, M, 71, title, 31, "Serif", NAVY, leading=36)
     return text(c, M, end+13, intro, 12, "Sans", MUTED, width=WIDTH-18, leading=17) + 25
 
 
 def paragraph_pair(c, top, title, body, x=M, width=WIDTH):
-    end = text(c, x, top, title, 13.5, "Strong", PINE, width)
+    end = text(c, x, top, title, 13.5, "Strong", NAVY, width)
     return text(c, x, end+5, body, width=width) + 15
 
 
 def cover(c):
     c.bookmarkPage("Обложка")
     c.addOutlineEntry("Сверка начислений за электроэнергию", "Обложка")
-    box(c, 0, 0, W, H, DARK)
-    label(c, M, 42, "AI ENGINEERING    /    ТЕХНИЧЕСКИЙ ОТЧЁТ", MINT)
-    text(c, W-152, 42, "2 ДЕКАБРЯ 2026", 9, "Strong", MINT, 110)
-    rule(c, M, 66, WIDTH, MINT)
-    text(c, M, 112, "Сверка начислений", 43, "Serif", PAPER, leading=50)
-    text(c, M, 165, "за электроэнергию", 43, "Serif", PAPER, leading=50)
-    text(c, M, 242, "Агент проверяет счета магазинов перед согласованием оплаты. Сотрудник получает расчёт, основание каждого флага и черновик уведомления.", 14.5, "Sans", MINT, WIDTH-30, 21)
+    label(c, M, 42, "AI ENGINEERING    /    ТЕХНИЧЕСКИЙ ОТЧЁТ")
+    text(c, W-152, 42, f"ВЕРСИЯ {TAG[1:]}", 9, "Strong", NAVY, 110)
+    rule(c, M, 66, WIDTH)
+    text(c, M, 112, "Сверка начислений", 43, "Serif", NAVY, leading=50)
+    text(c, M, 165, "за электроэнергию", 43, "Serif", NAVY, leading=50)
+    text(c, M, 242, "Агент проверяет счета магазинов перед согласованием оплаты. Сотрудник получает расчёт, основание каждого флага и черновик уведомления.", 14.5, "Sans", INK, WIDTH-30, 21)
     book = load_workbook(ROOT / "fixtures/Эталон.xlsx", read_only=True, data_only=True)
     try:
         ledger = list(book["Журнал решений"].values)
@@ -147,22 +150,23 @@ def cover(c):
         row = list(book["Отклонения"].values)[index]
     finally:
         book.close()
-    box(c, M, 360, WIDTH, 235, PAPER)
+    rule(c, M, 360, WIDTH, NAVY, 1)
     label(c, M+20, 380, f"ДОКУМЕНТ {item[1]}     /     {item[2]}     /     {item[3]:%m.%Y}")
     rule(c, M+20, 404, WIDTH-40)
-    text(c, M+20, 418, decimal_ru(row[2], 2), 34, "Serif", DARK, 220)
-    text(c, M+245, 418, decimal_ru(row[4], 0), 34, "Serif", DARK, 190)
+    text(c, M+20, 418, decimal_ru(row[2], 2), 34, "Serif", INK, 220)
+    text(c, M+245, 418, decimal_ru(row[4], 0), 34, "Serif", INK, 190)
     text(c, M+20, 464, "Факт, кВт·ч", 11, "Sans", MUTED, 165)
     text(c, M+245, 464, "Норматив, кВт·ч", 11, "Sans", MUTED, 180)
     rule(c, M+20, 493, WIDTH-40)
     ratio = (row[2]-row[4])/row[4]*100
-    text(c, M+20, 510, f"+{decimal_ru(ratio, 3)}%", 24, "Strong", PINE, 162)
+    text(c, M+20, 510, f"+{decimal_ru(ratio, 3)}%", 24, "Strong", NAVY, 162)
     text(c, M+187, 512, "Порог по энергии — 10%. Счёт попадает на ручную проверку до округления для показа.", 11, "Sans", INK, WIDTH-216, 15.5)
     text(c, M+20, 562, "Источник: базовый эталон, лист «Журнал решений».", 8.8, "Sans", MUTED, WIDTH-40)
-    label(c, M, 656, "НАВИГАЦИЯ ПО ОТЧЁТУ", OCHRE)
-    text(c, M, 680, "02  Правила     ·     03  Excel     ·     04  Живые прогоны", 11, "Sans", PAPER)
-    text(c, M, 705, "05  Оценка чата     ·     06  Пороги и импорт     ·     07  Пилот     ·     08  Мотивация", 10.1, "Sans", PAPER)
-    footer(c, "Версия 1.4", True)
+    rule(c, M, 595, WIDTH)
+    label(c, M, 648, "СОДЕРЖАНИЕ")
+    text(c, M, 672, "02  Правила    ·    03  Excel    ·    04  Зимний набор    ·    05  API и CLI", 10.6)
+    text(c, M, 696, "06  GigaCowork    ·    07  Ответы в чате    ·    08  Пороги    ·    09  Пилот    ·    10  Мотивация", 10.4)
+    footer(c, f"Версия {TAG[1:]}")
 
 
 def rules(c):
@@ -189,51 +193,167 @@ def workbook(c):
                "Порядок вложений свободный. Роль книги определяется по заголовкам. Нормативы, начисления и реквизиты связываются по магазину и периоду.")
     top = table(c, top, ["Эталонный набор", "Период", "Начисления", "Нормативы", "Магазины"], [
         ("Базовый", "I–III 2024", "28", "29", "9"), ("Магазины", "IV–VI 2025", "25", "25", "8"),
-        ("Месяц", "I–III 2026", "22", "25", "8")], [.25, .2, .20, .19, .16])
+        ("Месяц", "I–III 2026", "22", "25", "8"),
+        ("Зима", "XII 2025 – I 2026", "28", "25", "10")], [.23, .23, .19, .19, .16], 9.5)
     top = paragraph_pair(c, top+22, "Что искать в трёх листах",
                          "«Отклонения» хранит 13 колонок. Для каждого начисления видны магазин, период, факты и нормативы в кВт·ч и рублях без НДС, версия, абсолютные и процентные отклонения, статус и обоснование.")
     top = text(c, M, top-3, "«Реестр исключений» указывает исходную строку, магазин, период, номер документа, статус, причину и действие. Ссылка ведёт в «Журнал решений», где есть номер исходной строки и документа, магазин, период, номер правила, статус и основание.") + 22
-    box(c, M, top, WIDTH, 142, TINT)
+    rule(c, M, top, WIDTH)
     label(c, M+15, top+13, "МАГАЗИН Т-1    /    ЯНВАРЬ 2026")
-    text(c, M+15, top+38, "600 + 600 = 1 200 кВт·ч", 22, "Serif", DARK, WIDTH-30)
+    text(c, M+15, top+38, "600 + 600 = 1 200 кВт·ч", 22, "Serif", NAVY, WIDTH-30)
     text(c, M+15, top+79, "Два самостоятельных счёта по отдельности укладываются в норматив 1 000 кВт·ч. В месячном итоге расход выше него на 20%. Повтор первого счёта исключён из суммы.", width=WIDTH-30)
-    top += 164
+    rule(c, M, top+142, WIDTH)
+    top += 160
     top = paragraph_pair(c, top, "Откуда берутся числа",
                          "Примечания в журнале указывают исходные книгу, лист и строку. Простая числовая маска Excel сохраняет ведущие нули счётчика. Формула с пустым кешем требует пересчёта у источника. Скрытые и отфильтрованные строки входят в проверку.")
     link(c, M, top, "Открыть готовую книгу с месячным итогом", f"{SOURCE}/evidence/gigachat/monthly/run-1/Сверка.xlsx")
     footer(c, "Книга результата")
 
 
-def live(c):
-    top = page(c, "Измерения  /  живые обращения", "Два стенда, один архив",
-               "Каждая задача началась с пустого сообщения и трёх вложений. Исходные вызовы выполнены на версии 1.3. SHA-256 установочного архива версии 1.4 совпадает с записью в каждом журнале.")
+def winter(c):
+    with (ROOT / "fixtures/Зима/Разметка.tsv").open(encoding="utf-8-sig", newline="") as stream:
+        annotations = list(csv.DictReader(stream, delimiter="\t"))
+    counts = Counter(row["решение"] for row in annotations)
+    exceptional = sum(row["правило"] in {"3", "4", "5"} for row in annotations)
+    top = page(c, "Контрольные данные", "От декабря к январю",
+               "Зимнюю пачку подготовили отдельно от трёх исходных наборов. Для каждой строки в открытой разметке заданы ожидаемые правило, решение и расчётные значения.")
+    top = table(c, top, ["Начислений", "В норме", "Превышения", "Исключения", "Уточнить"], [
+        (len(annotations), counts["В норме"], counts["Превышение"], exceptional,
+         len(annotations) - counts["В норме"] - counts["Превышение"] - exceptional)],
+        [.20, .17, .23, .23, .17])
+    top = paragraph_pair(c, top+23, "Тот же номер документа в другом месяце",
+                         "У СЕВ-01 счёт СК-41 за декабрь равен 1 100 кВт·ч при нормативе 1 000. Ровно 10% укладываются в порог. В январе тот же номер относится к другому месяцу. При факте 900 и новой норме 800 кВт·ч отклонение составляет 12,5%.")
+    top = paragraph_pair(c, top, "Проверка точности до округления",
+                         "У СЕВ-02 декабрьский расход 1 100,01 кВт·ч превышает границу 1 100. В январе сумма без НДС 4 400,01 руб. пересекает границу 4 400 руб. Обе строки должны получить флаг, даже если на экране процент округлён.")
+    top = paragraph_pair(c, top, "Два счёта и повтор",
+                         "За декабрь у СЕВ-06 есть счета на 600 и 550 кВт·ч и повтор первого счёта. Отдельные документы укладываются в норматив, их совместный расход 1 150 кВт·ч превышает месячную норму 1 000. Дубль уходит в реестр.")
+    metrics = read("evidence/document-metrics.json")
+    if not metrics["passed"] or metrics["agent_zip_sha256"] != sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest():
+        raise ValueError("Проверка точности документов не соответствует архиву агента.")
+    micro = metrics["micro"]
+    total_rows = sum(group["runs"][0]["rows_total"] for group in metrics["datasets"].values())
+    top = paragraph_pair(c, top, "Сколько отдельных документов потребовали проверки",
+                         f"На четырёх наборах {total_rows} строки начислений относятся к {micro['documents']} документам. По ручной разметке нужно проверить {micro['tp'] + micro['fn']}. Агент выявил {micro['tp']} из них. Ложных флагов — {micro['fp']}, пропущенных — {micro['fn']}. Точность и полнота составили {micro['precision']:.0%} и {micro['recall']:.0%}. Каждый документ учтён один раз.")
+    top = paragraph_pair(c, top, "Как повторить проверку",
+                         "Приложите три входные книги из зимнего комплекта. Эталон оставьте у проверяющего. Сопоставьте все ячейки отчёта с эталоном и повторите запуск ещё дважды. Таблица разметки хранит ожидаемые значения отдельно от программы сверки.")
+    link(c, M, top, "Открыть построчную зимнюю разметку", f"{SOURCE}/fixtures/Зима/Разметка.tsv")
+    link(c, M+260, top, "Метрики по документам", f"{SOURCE}/evidence/document-metrics.json")
+    footer(c, "Независимый зимний набор")
+
+
+def live(c, preview=False):
+    top = page(c, "Измерения  /  версия 1.5.0", "Прогоны текущего выпуска",
+               "Агент получает пустое сообщение и три книги. Отсчёт времени на стенде включает обработку файлов, обращение к модели и проверку текста. Сохранённый Excel сравнивается с отдельным эталоном по всем полям.")
+    codex_path = "evidence/codex/v1.5.0.json"
+    if preview and not all((ROOT / path).exists() for path in (codex_path, "evidence/gigachat/winter/metrics.json")):
+        paragraph_pair(c, top, "Предварительная вёрстка", "Таблица заполняется после записи журналов текущей версии.")
+        footer(c, "Ожидаются новые измерения")
+        return
     rows = []
     logs = []
-    for group, name in (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц")):
-        runs = read(f"evidence/gigachat/{group}/metrics.json")["runs"]
+    package_hash = sha256((ROOT / "submission/01-agent.zip").read_bytes()).hexdigest()
+    exact_checks = total_checks = invented = source_rows = flagged = 0
+    for group, name in GROUPS:
+        metrics = read(f"evidence/gigachat/{group}/metrics.json")
+        runs = metrics["runs"]
         details = [read(f"evidence/gigachat/{group}/run-{r['run']}/run.json") for r in runs]
+        if (len(runs) != 3 or not metrics["passed"] or not metrics["consistent"] or
+                any(log["agent_zip_sha256"] != package_hash or log["reply_source"] != "model" for log in details)):
+            raise ValueError(f"{name}: для текущего ZIP не подтверждены три успешных запуска модели.")
         logs.extend(details)
-        rows.append(("GigaChat", name, *[decimal_ru(r["seconds"], 3) for r in runs], f"{runs[0]['exact']} / {runs[0]['total']}"))
-    codex = read("evidence/codex/v1.3.0.json")
-    rows.append(("Codex CLI", "Базовый", *[decimal_ru(r["seconds"], 3) for r in codex["runs"]], "28 / 28"))
-    top = table(c, top, ["Стенд", "Набор", "№ 1, с", "№ 2, с", "№ 3, с", "Строк точно¹"], rows, [.17, .205, .14, .14, .14, .205], 10)
-    top = text(c, M, top+8, "¹ Результат каждого из трёх повторов. Время включает обработку книг, ответ модели и проверку текста.", 9.3, "Sans", MUTED) + 22
-    top = paragraph_pair(c, top, "Метрики по эталону",
-                         f"{logs[0]['model']} обработал 75 разных начислений. Совпали все поля трёх листов и порядок строк, подстановок вместо пустых значений — 0. Книги совпали по содержимому внутри каждой серии. Медиана ответа API — {decimal_ru(median(r['seconds'] for r in logs), 3)} с. Модель {codex['model']} ответила на три базовые задачи. Порог времени по заданию — 60 с.")
-    log = logs[0]
-    box(c, M, top, WIDTH, 150, DARK)
-    label(c, M+15, top+13, "ФРАГМЕНТ ЖУРНАЛА    /    БАЗОВЫЙ НАБОР, ЗАПУСК 1", MINT)
-    text(c, M+15, top+38, log["tool_output"]["summary"], 10.6, "Sans", WHITE, WIDTH-30)
-    text(c, M+15, top+75, log["tool_output"]["notification"], 10.6, "Sans", WHITE, WIDTH-30)
-    link(c, M+15, top+123, "Открыть полный журнал и исходный ответ", f"{SOURCE}/evidence/gigachat/base/run-1/run.json", MINT)
-    top += 174
-    text(c, M, top, "Стенд передаёт модели сводные количества и частоты причин. Идентификаторы документов и цифры для ответа сотруднику скрипт берёт из книги. При отказе модели он возвращает книгу и явно обозначает резервную сводку. Все 12 записей здесь содержат ответ модели.", width=WIDTH)
+        exact = sum(r["exact"] for r in runs)
+        total = sum(r["total"] for r in runs)
+        exact_checks += exact
+        total_checks += total
+        invented += sum(r["invented"] for r in runs)
+        source_rows += runs[0]["total"]
+        flagged += details[0]["tool_output"]["exceeded"]
+        rows.append(("GigaChat", name, *[decimal_ru(r["seconds"], 3) for r in runs], f"{exact} / {total}"))
+    codex = read(codex_path)
+    if (len(codex["runs"]) != 3 or codex["agent_zip_sha256"] != package_hash
+            or not codex["passed"] or not codex["consistent"]
+            or any(r["reply_source"] != "model" for r in codex["runs"])):
+        raise ValueError("Протокол Codex не подтверждает три запуска текущего архива.")
+    titles = dict(GROUPS)
+    titles.update({"fixtures": "Базовый", "fixtures/Зима": "Зима", "fixtures/Магазины": "Магазины", "fixtures/Месяц": "Месяц"})
+    cli_title = titles[codex["dataset"]]
+    valid_cli = sum(r["exact"] for r in codex["runs"])
+    total_cli = sum(r["total"] for r in codex["runs"])
+    rows.append(("Codex CLI", cli_title, *[decimal_ru(r["seconds"], 3) for r in codex["runs"]], f"{valid_cli} / {total_cli}"))
+    top = table(c, top, ["Стенд", "Набор", "№ 1, с", "№ 2, с", "№ 3, с", "Точно за серию"], rows, [.175, .175, .14, .14, .14, .23], 9.8)
+    ordered = sorted(datetime.fromisoformat(r["started_utc"]) for r in logs)
+    dates = "–".join(dict.fromkeys((ordered[0].strftime("%d.%m.%Y"), ordered[-1].strftime("%d.%m.%Y"))))
+    top = paragraph_pair(c, top+16, f"GigaChat API · {dates}",
+                         f"На {source_rows} разных начислениях получено {flagged} индивидуальных превышений. С учётом повторов все поля совпали в {exact_checks} из {total_checks} строк. Подстановок вместо пропусков — {invented}. Результаты каждой серии воспроизводимы. Для {logs[0]['model']} медиана составила {decimal_ru(median(r['seconds'] for r in logs), 3)} с.")
+    top = paragraph_pair(c, top, "Codex CLI", f"Модель {codex['model']} прошла три запуска. Доли и время приведены по сохранённым журналам текущего архива.")
+    rule(c, M, top, WIDTH)
+    top = label(c, M, top+10, "ЗИМНИЙ НАБОР  /  УВЕДОМЛЕНИЕ ИЗ ПЕРВОГО ЗАПУСКА")
+    log = logs[-3]
+    top = text(c, M, top+7, log["tool_output"]["notification"], width=WIDTH) + 12
+    link(c, M, top, "Открыть полный журнал и ответ модели", f"{SOURCE}/evidence/gigachat/winter/run-1/run.json")
     footer(c, "Протоколы API и CLI")
 
 
+def native(c, preview=False):
+    top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",
+               "В личном пространстве оператор выбрал агента, приложил три книги и отправил пустое сообщение. Проведены три задачи на каждом наборе и ещё одна на месячном. Сохранённые файлы проверены независимо.")
+    report_path = "evidence/gigacowork/downloads.json"
+    if preview and not (ROOT / report_path).is_file():
+        paragraph_pair(c, top, "Предварительная вёрстка", "Ожидается независимая проверка скачанных книг.")
+        footer(c, "Нативная выдача Excel")
+        return
+    evidence = read(report_path)
+    # Время на экране включает ожидание сервиса и действия оператора.
+    # Локальная пересборка даёт независимую проверку содержимого скачанного файла.
+    runs = evidence["runs"]
+    aggregate = evidence["aggregate"]
+    observations = read("evidence/gigacowork/replies.json")
+    package_hash = sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+    if any(source["agent_zip_sha256"] != package_hash for source in (observations, evidence)):
+        raise ValueError("Нативные наблюдения относятся к другому архиву агента.")
+    rows = []
+    durations = []
+    counters = 0
+    direct = Counter(item["dataset"] for item in evidence["collection"] if item["retrieval"] == "task_card")
+    for group, name in GROUPS:
+        series = sorted((r for r in observations["runs"] if r["dataset"] == group), key=lambda r: r["run"])
+        if [r["run"] for r in series] != ([1, 2, 3, 4] if group == "monthly" else [1, 2, 3]):
+            raise ValueError(f"{name}: не хватает наблюдений в интерфейсе.")
+        times = [r["seconds"] for r in series]
+        gold = content(ROOT / "fixtures" / ("" if group == "base" else name) / "Эталон.xlsx")
+        for r in series:
+            answer = r["reply"]
+            counters += all(re.search(re.escape(label) + r": " + str(value) + r"\b", answer)
+                            for label, value in expected_chat(gold))
+        durations.extend(times)
+        rows.append((name, *times[:3], times[3] if len(times) == 4 else "—",
+                     f"{sum(t <= 60 for t in times)} из {len(times)}", f"{direct[group]} из {len(times)}"))
+    top = table(c, top, ["Набор", "№ 1, с", "№ 2, с", "№ 3, с", "№ 4, с", "До 60 с", "Сразу XLSX"], rows,
+                [.22, .105, .105, .105, .105, .18, .18], 9.8)
+    top = paragraph_pair(c, top+16, "Время и доставка",
+                         f"По часам интерфейса {sum(t <= 60 for t in durations)} из {len(durations)} задач завершились за минуту, медиана — {median(durations):g} с. Из первых 12 задач сразу удалось скачать 11 книг. Месячная № 1 заняла 116 с с согласованием перезаписи. Для получения файла потребовалась отдельная команда (9 с). В месячной № 4 оператор скачал книгу сразу.")
+    top = paragraph_pair(c, top, "Видимый текст ответа",
+                         f"Все пять счётчиков верны в {counters} из {len(durations)} ответов. Примеры отклонения и документа из реестра совпали с эталоном во всех задачах. С учётом карточки файла строгий шаблон прошли {aggregate['strict_replies_passed']} из {len(durations)}. В третьем запуске «Магазинов» модель дополнительно посчитала строки вместе с заголовками листов.")
+    for r in runs:
+        artifact = ROOT / "evidence/gigacowork" / r["file"]
+        if sha256(artifact.read_bytes()).hexdigest() != r["sha256"]:
+            raise ValueError(f"Контрольная сумма скачанного файла отличается: {artifact.name}")
+    checked = sum(r["replay"]["checked_cells"] for r in runs)
+    differences = sum(r["replay"]["difference_count"] for r in runs)
+    minimum = min(r["score"]["minimum_field_accuracy"] for r in runs)
+    invented = sum(r["score"]["invented"] for r in runs)
+    top = paragraph_pair(c, top, "Проверка скачанных файлов",
+                         f"Открыты все {len(runs)} книг. С эталоном совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Точность каждого поля на трёх листах — {minimum:.0%}, подстановок вместо пропусков — {invented}. При повторной сборке сверили {decimal_ru(checked, 0)} ячейки с форматами, примечаниями и ссылками. Различий — {differences}.")
+    top = paragraph_pair(c, top, "Как агент возвращает результат",
+                         "Python сохраняет расчёт и паспорт в XLSX. Агент передаёт книгу встроенному Excel как шаблон. Сотрудник скачивает её из карточки. В каждом наборе по три книги получены напрямую.")
+    link(c, M, top, "Протокол нативных запусков", f"{SOURCE}/docs/Прогон-GigaCowork.md")
+    link(c, M+260, top, "Проверка скачанных XLSX", f"{SOURCE}/evidence/gigacowork/downloads.json")
+    footer(c, "Нативная выдача Excel")
+
+
 def rescoring(c):
-    top = page(c, "Измерения  /  повторная оценка", "Что пропустил бы валидатор",
-               "Одни и те же сохранённые ответы проверены двумя способами. В таблице приведены результаты до и после изменения проверки.")
+    top = page(c, "Измерения  /  повторная оценка", "Что проверяет валидатор",
+               "В версии 1.5 модель выбирает два действия сотрудника. Скрипт собирает итоговый текст из проверенных фактов. Инструкция требует передать его дословно и приложить файл текущего запуска.")
     report = read("evidence/reply-review.json")
     records = report["original_runs"]
     distinct = len({r["reply_sha256"] for r in records})
@@ -243,15 +363,18 @@ def rescoring(c):
         *[(title, f"{qa[key]['caught_previous']} из {qa[key]['total']}", f"{qa[key]['caught_extended']} из {qa[key]['total']}")
           for key, title in (("attachment", "Найдена подмена ссылки на файл"), ("deviation_example", "Найдена подмена суммы в примере"),
                              ("registry_example", "Найден чужой документ в реестре"))]], [.46, .26, .28], 10)
+    caught = sum(block["caught_extended"] for block in qa.values())
+    edits = sum(block["total"] for block in qa.values())
     top = paragraph_pair(c, top+22, "Один дефект на копию",
-                         f"В 12 исходных записях {distinct} различных текстов. Для каждой сделали три копии, меняя только адрес итоговой книги, фактическую сумму в примере или номер документа исключения. Расширенная проверка обнаружила 36 из 36 подмен. Числа описывают эксперимент на этих сообщениях.")
+                         f"В эксперименте {len(records)} исходных ответов и {distinct} различных текстов. В копии менялось одно поле — адрес книги, фактическая сумма или номер документа из реестра. Расширенная проверка обнаружила {caught} из {edits} подмен.")
     top = paragraph_pair(c, top, "Как перепроверить результат",
-                         "Команда python tools/review_replies.py --check evidence/reply-review.json читает исходные журналы, сверяет SHA-256 ZIP и проверяет примеры по независимым эталонам. Для компактного протокола Codex полный текст используется только при совпадении его отпечатка с записью каждого запуска. Новых обращений к моделям — 0.")
+                         "Утилита review_replies.py проверяет адрес книги, значение в примере отклонения и документ реестра по эталону. Для компактных записей Codex полный текст используется только при совпадении его отпечатка с журналом. Переоценка читает сохранённые ответы.")
     link(c, M, top, "Протокол переоценки", f"{SOURCE}/evidence/reply-review.json")
     top += 45
     rule(c, M, top, WIDTH)
-    paragraph_pair(c, top+15, "Как отвечал GigaCowork в интерфейсе",
-                   "В девяти задачах личного пространства все 36 значений четырёх основных счётчиков совпали. Строгий валидатор шаблона принял 4 ответа из 9. Конкретный документ из реестра агент также назвал в 4 из 9. В пяти ответах дал общую рекомендацию. В двух отсутствовала дополнительная строка «В норме».")
+    top = paragraph_pair(c, top+13, "История v1.4.0 · интерфейс личного пространства",
+                         "Во всех девяти задачах совпали четыре главных счётчика. Строгий шаблон прошли 4 из 9 ответов. Конкретный документ из реестра агент привёл в 4 из 9. В двух ответах пропустил дополнительную строку «В норме». Эти наблюдения определили, что проверять в новой версии.")
+    link(c, M, top, "Платформенный протокол предыдущей версии", f"{HISTORY}/docs/Прогон-GigaCowork.md")
     footer(c, "Проверка сохранённого текста")
 
 
@@ -263,8 +386,9 @@ def robustness(c):
                 for profile in thresholds["profiles"] if profile["energy_pct"] == profile["money_pct"]]
     top = table(c, top, ["Порог энергии и суммы", "5% и 5%", "10% и 10%", "20% и 20%"],
                 [("Документов с превышением", *diagonal)], [.46, .18, .18, .18], 10)
+    profiles = len(thresholds["profiles"])
     top = paragraph_pair(c, top+18, "Чувствительность к параметрам",
-                         f"Оба порога меняли независимо. Девять сочетаний на трёх наборах дали {thresholds['workbook_runs']} расчётов и {thresholds['row_checks']} проверок строк. Повышение обоих порогов с 10% до 20% уменьшило число сигналов с {diagonal[1]} до {diagonal[2]} на тех же 75 начислениях.")
+                         f"Оба порога меняли независимо. Сочетаний — {profiles}, наборов — {len(thresholds['input_sha256'])}. Выполнено {thresholds['workbook_runs']} расчётов и {thresholds['row_checks']} проверок строк. Повышение обоих порогов с 10% до 20% уменьшило число сигналов с {diagonal[1]} до {diagonal[2]} на тех же {thresholds['row_checks'] // profiles} начислениях.")
     portability = read("evidence/portability.json")
     cells = [sheet["проверено ячеек"] for sheet in portability["проверка_каждой_редакции"].values()]
     comparisons = sum(cells) * len(portability["прогоны"])
@@ -291,12 +415,12 @@ def pilot(c):
         ("Бухгалтерия", "Как подтвердить полный месячный пакет, состав суммы и конфликтные копии? Учитываются приложенные документы и отдельная сумма без НДС. Пени исключает источник."),
         ("Руководитель пилота", "Кто закрывает флаг и подтверждает эффект? Протокол предусматривает ручную проверку сопоставимых пачек и фиксацию времени сотрудника.")], [.30, .70], 9.5)
     top = paragraph_pair(c, top+18, "Как принять решение",
-                         "Из 02-test-data.zip возьмите три независимых эталона. Выполните по три задачи на каждый набор, сохраните ID задачи, видимый ответ, время и скачанную книгу. Утилита acceptance.py сверяет ячейки и уведомление. Слепой пилот заранее фиксирует контрольные суммы входов и ручной разметки.")
-    top = paragraph_pair(c, top, "Девять задач в личном пространстве GigaCowork",
-                         "В каждой задаче с тремя вложениями и пустым сообщением интерфейс показал «Сверка.xlsx». Базовый набор занял 130, 44 и 58 с, магазины — 30, 22 и 48 с, месяцы — 61, 45 и 24 с. Семь задач из девяти уложились в 60 с. Первый запуск включал ручное подтверждение перезаписи черновика.")
-    top = text(c, M, top-3, "Скачать книги из интерфейса для независимой сверки ячеек пока не удалось. Приёмку в пространстве заказчика проводит принимающая сторона.", color=MUTED) + 10
+                         "Возьмите три набора из 02-test-data.zip и отдельную зимнюю пачку. Для каждого проведите три задачи с пустым вводом, сохраните время, текст и скачанный Excel. У оператора остаются эталон и контрольные суммы исходных файлов.")
+    top = paragraph_pair(c, top, "История v1.4.0 · время и получение файлов",
+                         "Девять задач в личном пространстве заняли от 22 до 130 с, медиана — 45 с. Семь уложились в минуту. Интерфейс показал девять книг. Экспорт XLSX на устройство подтвердить не удалось. Ранее на том же архиве прошли девять запусков GigaChat API и три запуска Codex CLI.")
+    top = text(c, M, top-3, "Итоговую приёмку и экономию времени на реальных документах подтверждает заказчик в своём пространстве.", color=MUTED) + 10
     link(c, M, top, "Скачать комплект поставки", f"{URL}/releases/tag/{TAG}")
-    link(c, M+240, top, "Протокол личного пространства", f"{SOURCE}/docs/Прогон-GigaCowork.md")
+    link(c, M+240, top, "Протокол личного пространства v1.4", f"{HISTORY}/docs/Прогон-GigaCowork.md")
     footer(c, "Проверка у заказчика")
 
 
@@ -308,28 +432,34 @@ def motivation(c):
         label(c, M, top, title.upper())
         top = text(c, M, top+23, body, 13.2, "Serif", INK, WIDTH-6, 19.2) + 26
         rule(c, M, top-12, WIDTH)
-    box(c, M, top, WIDTH, 124, TINT)
     label(c, M+15, top+13, parts[2][0].upper())
     text(c, M+15, top+39, parts[2][1], 12.6, "Serif", INK, WIDTH-30, 18)
     footer(c, "Мотивация")
 
 
-def build(path):
+def build(path, preview=False):
     fonts()
     evidence = read("evidence/reply-review.json")
-    if not evidence["passed"] or evidence["agent_zip_sha256"] != sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest():
+    if not preview and (not evidence["passed"] or evidence["agent_zip_sha256"] != sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()):
         raise ValueError("Переоценка относится к другому архиву или содержит ошибки.")
     path.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(path), pagesize=A4, invariant=1, pageCompression=1)
     c.setTitle("Сверка начислений за электроэнергию")
     c.setAuthor("Decakeee")
     c.setSubject("Алгоритм, контрольные прогоны и условия приёмки в GigaCowork")
-    for section in (cover, rules, workbook, live, rescoring, robustness, pilot, motivation):
-        section(c)
+    for section in (cover, rules, workbook, winter, live, native, rescoring, robustness, pilot, motivation):
+        if section in (live, native):
+            section(c, preview)
+        else:
+            section(c)
     c.save()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT/"submission/03-report.pdf")
-    build(parser.parse_args().out)
+    parser.add_argument("--preview", action="store_true", help="Проверить вёрстку до появления новых протоколов")
+    args = parser.parse_args()
+    if args.preview and args.out.resolve() == (ROOT/"submission/03-report.pdf").resolve():
+        parser.error("Предварительному отчёту укажите отдельный путь через --out.")
+    build(args.out, args.preview)
