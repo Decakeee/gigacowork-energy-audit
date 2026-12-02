@@ -17,6 +17,25 @@ from verify import content
 
 
 class DownloadEvidenceTests(unittest.TestCase):
+    def test_platform_outage_requires_reason_and_keeps_all_thirteen_tasks_unobserved(self):
+        digest=hashlib.sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            target=Path(tmp)
+            source=target/"replies.json"
+            browser={"agent_zip_sha256":digest,"text":"","runs":[]}
+            source.write_text(json.dumps(browser),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"причину"):
+                check_collection([],target,partial=True)
+            browser["not_started_reason"]="Технические работы при попытке импорта."
+            source.write_text(json.dumps(browser),encoding="utf-8")
+            blocked=check_collection([],target,partial=True)
+            self.assertFalse(blocked["complete_series"])
+            self.assertEqual(len(blocked["missing_tasks"]),13)
+            self.assertEqual(blocked["aggregate"]["workbooks"],0)
+            self.assertEqual(blocked["reply_checks"],[])
+            with self.assertRaisesRegex(ValueError,"четвёртая попытка"):
+                check_collection([],target)
+
     def test_partial_protocol_keeps_fixed_plan_and_cannot_be_promoted_by_editing_a_flag(self):
         source = ROOT / "evidence/gigachat/base/run-1/Сверка.xlsx"
         body = expected_bodies(content(ROOT/"fixtures/Эталон.xlsx"), "card")["compare_plan/verify_source"]

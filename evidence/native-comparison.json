@@ -1,0 +1,273 @@
+{
+  "rc1_published": {
+    "source_commit": "eb0ea14c91765ec3ac4b256a6f9b9e9fceb00c54",
+    "observed": 8,
+    "planned": 13,
+    "workbooks": 3,
+    "first_click_downloads": 3,
+    "exact_bodies_passed": 7,
+    "ui_within_60_seconds": 5
+  },
+  "rc1_completed": {
+    "agent_zip_sha256": "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca",
+    "tasks": 13,
+    "planned": 13,
+    "complete_series": true,
+    "missing_tasks": [],
+    "median_seconds": 55,
+    "maximum_seconds": 127,
+    "within_60_seconds": 8,
+    "exact_bodies": 11,
+    "extra_file_link_only": 1,
+    "workbooks": 13,
+    "workbooks_passed": 11,
+    "workbooks_failed": 2,
+    "first_click_downloads": 11,
+    "direct_without_confirmation": 13,
+    "full_first_attempt_passed": 5
+  },
+  "current": {
+    "agent_zip_sha256": "f862c29a6249aba113ec4295907116b06c85e6b4c8aad5b0982e85d699d6e1dd",
+    "tasks": 0,
+    "planned": 13,
+    "complete_series": false,
+    "missing_tasks": [
+      {
+        "dataset": "base",
+        "run": 1
+      },
+      {
+        "dataset": "base",
+        "run": 2
+      },
+      {
+        "dataset": "base",
+        "run": 3
+      },
+      {
+        "dataset": "base",
+        "run": 4
+      },
+      {
+        "dataset": "monthly",
+        "run": 1
+      },
+      {
+        "dataset": "monthly",
+        "run": 2
+      },
+      {
+        "dataset": "monthly",
+        "run": 3
+      },
+      {
+        "dataset": "stores",
+        "run": 1
+      },
+      {
+        "dataset": "stores",
+        "run": 2
+      },
+      {
+        "dataset": "stores",
+        "run": 3
+      },
+      {
+        "dataset": "winter",
+        "run": 1
+      },
+      {
+        "dataset": "winter",
+        "run": 2
+      },
+      {
+        "dataset": "winter",
+        "run": 3
+      }
+    ],
+    "median_seconds": null,
+    "maximum_seconds": null,
+    "within_60_seconds": 0,
+    "not_started_reason": "При попытке импорта нового навыка интерфейс GigaCowork показал сообщение о технических работах.",
+    "exact_bodies": 0,
+    "extra_file_link_only": 0,
+    "workbooks": 0,
+    "workbooks_passed": 0,
+    "workbooks_failed": 0,
+    "first_click_downloads": 0,
+    "direct_without_confirmation": 0,
+    "full_first_attempt_passed": 0
+  },
+  "pairs": [
+    {
+      "task": "base/1",
+      "rc1": {
+        "seconds": 74,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": false,
+        "card": "Сверка-29e1dd5837f84ae7e0fb0acfa1850626.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "base/2",
+      "rc1": {
+        "seconds": 55,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-aaa6f59bc0b9bc4216501864e71c2cbf.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "base/3",
+      "rc1": {
+        "seconds": 52,
+        "exact": false,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-42af4743f692617f1ca185b3af971836.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "base/4",
+      "rc1": {
+        "seconds": 82,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-aad3bec57402003ca9c680efc55d8ded.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "monthly/1",
+      "rc1": {
+        "seconds": 48,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-70353cb18e769c43fe938a60d57acc91.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "monthly/2",
+      "rc1": {
+        "seconds": 60,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-1ae010afd0a8cd8fd397e57c3d470b7b.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "monthly/3",
+      "rc1": {
+        "seconds": 68,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-a8cc5a128d55b30467fd471ac3692eab.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "stores/1",
+      "rc1": {
+        "seconds": 54,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-b81d3b5b6443d875c9fac1e79250627a.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "stores/2",
+      "rc1": {
+        "seconds": 127,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": false,
+        "first_click": true,
+        "card": "Сверка-bd3318838bbe0970ef3457f8c9d055cb.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "stores/3",
+      "rc1": {
+        "seconds": 52,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-4ff6e39fb61a82e11d77c50b0ba9cdd1.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "winter/1",
+      "rc1": {
+        "seconds": 53,
+        "exact": false,
+        "extra_file_link_only": true,
+        "workbook_passed": true,
+        "first_click": false,
+        "card": "Сверка-dff838a0d2121998aaea38bf182f9906.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "winter/2",
+      "rc1": {
+        "seconds": 33,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": false,
+        "first_click": true,
+        "card": "Сверка-ba071402baa515d475f07ef242011577.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    },
+    {
+      "task": "winter/3",
+      "rc1": {
+        "seconds": 72,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "first_click": true,
+        "card": "Сверка-f2ba495b522d787bb35c0fc7af22c4a0.xlsx"
+      },
+      "current": null,
+      "delta_seconds": null
+    }
+  ],
+  "source": "Для каждого архива предусмотрены отдельные задачи. Показаны фактически наблюдавшиеся результаты каждого архива."
+}

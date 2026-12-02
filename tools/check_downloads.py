@@ -4,16 +4,20 @@ from collections import Counter
 from contextlib import ExitStack
 from datetime import datetime
 import hashlib
+from io import BytesIO
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.datetime import from_excel
 
 from chat_audit import expected_chat, reply_errors
 from check_evidence import DATASETS
@@ -27,6 +31,8 @@ from reconcile import run
 
 DIRECTORY = ROOT / "evidence/gigacowork"
 PROTOCOL = DIRECTORY / "downloads.json"
+CURRENT_PACKAGE = ROOT / "submission/01-agent.zip"
+RC1_SHA256 = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
 DATE_TAGS = {"{http://purl.org/dc/terms/}created", "{http://purl.org/dc/terms/}modified"}
 SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 
@@ -57,7 +63,54 @@ def canonical_part(raw, name):
     return ET.canonicalize(ET.tostring(root, encoding="unicode"), with_comments=True)
 
 
-def compare_package(path, clean):
+def documented_sheet_changes(actual, expected):
+    """Проверяет допустимость публикации двух видов диагностированных изменений. Книга остаётся ошибочной."""
+    namespace = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    left = ET.fromstring(canonical_part(actual, "xl/worksheets/sheet1.xml"))
+    right = ET.fromstring(canonical_part(expected, "xl/worksheets/sheet1.xml"))
+    # Обе записи числа по OOXML равнозначны. У текста без краевых пробелов xml:space не меняет значение.
+    # Эти различия нормализуются лишь при диагностике уже ошибочной книги; строгая проверка выше сохранена.
+    for sheet in (left,right):
+        for cell in sheet.findall(".//{*}c"):
+            if cell.get("t") is None:
+                cell.set("t","n")
+            value = cell.find("{*}is/{*}t")
+            if value is not None and value.get(SPACE) == "preserve" and (value.text or "").strip() == (value.text or ""):
+                del value.attrib[SPACE]
+    lookup = {c.get("r"):c for c in left.findall(".//{*}c")}
+    changes = []
+    for ref in right.findall(".//{*}c"):
+        address = ref.get("r")
+        observed = lookup.get(address)
+        if observed is None:
+            continue
+        text = observed.find("{*}is/{*}t")
+        if text is None:
+            continue
+        if address == "A1" and ref.findtext("{*}is/{*}t") == "ID магазина" and not text.text:
+            field = ref.find("{*}is/{*}t")
+            field.text = None
+            kind = "empty_store_header"
+        elif re.fullmatch(r"B[2-9]\d*|B1\d+", address) and ref.get("t") == "n" and ref.find("{*}v") is not None:
+            when = from_excel(float(ref.findtext("{*}v")))
+            if not isinstance(when, datetime) or text.text != when.date().isoformat():
+                continue
+            ref.remove(ref.find("{*}v"))
+            ref.set("t","inlineStr")
+            field = ET.SubElement(ET.SubElement(ref, namespace+"is"), namespace+"t")
+            field.text = text.text
+            kind = "excel_date_as_iso_text"
+        else:
+            continue
+        if text.get(SPACE) == "preserve":
+            field.set(SPACE,"preserve")
+        changes.append({"sheet":"Отклонения","cell":address,"change":kind})
+    if not changes or ET.canonicalize(ET.tostring(left,encoding="unicode")) != ET.canonicalize(ET.tostring(right,encoding="unicode")):
+        raise ValueError("Первая вкладка содержит дополнительные неподтверждённые изменения.")
+    return changes
+
+
+def compare_package(path, clean, *, record_export_errors=False):
     # Полный список частей и их XML проверяются относительно заведомо синтетической книги.
     # Это также проверяет темы, стили, внутренние свойства, имена авторов и внешние ссылки.
     with path.open("rb") as stream:
@@ -72,17 +125,23 @@ def compare_package(path, clean):
         if original.comment or any(p.comment or p.extra for p in original.infolist()):
             raise ValueError(f"{path.name}: посторонние комментарии или дополнительные поля ZIP.")
         created = ET.fromstring(original.read("docProps/core.xml")).find("{http://purl.org/dc/terms/}created")
+        changes = []
         for name in names:
             left, right = original.read(name), reference.read(name)
             if left != right and canonical_part(left, name) != canonical_part(right, name):
-                raise ValueError(f"{path.name}: содержимое {name} отличается от синтетического расчёта.")
-        return {"parts": len(names), "matches_synthetic_package": True, "workbook_created_utc": created.text}
+                if record_export_errors and name == "xl/worksheets/sheet1.xml":
+                    changes = documented_sheet_changes(left, right)
+                else:
+                    raise ValueError(f"{path.name}: содержимое {name} отличается от синтетического расчёта.")
+        return {"parts": len(names), "matches_synthetic_package": not changes,
+                "documented_export_changes": changes, "workbook_created_utc": created.text}
 
 
-def inspect_download(path, reference, fresh):
+def inspect_download(path, reference, fresh, *, record_export_errors=False):
     result = score(path, reference)
     minimum = min(value for sheet in result["fields"].values() for value in sheet.values())
-    if result["errors"] or not result["schema"] or result["invented"] or result["accuracy"] != 1 or minimum != 1:
+    exact = not result["errors"] and result["schema"] and result["invented"] == 0 and result["accuracy"] == 1 and minimum == 1
+    if not record_export_errors and not exact:
         raise ValueError(f"{path}: строки, значения или схема расходятся с независимым эталоном.")
     with ExitStack() as stack:
         original = load_workbook(path, data_only=False)
@@ -90,18 +149,21 @@ def inspect_download(path, reference, fresh):
         rebuilt = load_workbook(fresh, data_only=False)
         stack.callback(rebuilt.close)
         replayed = compare(original, rebuilt)
-    if not replayed["passed"]:
+    if not record_export_errors and not replayed["passed"]:
         raise ValueError(f"{path}: повторный расчёт расходится со скачанным файлом: {replayed}")
     values = (v for _, v in expected_chat(content(path)))
     raw = path.read_bytes()
+    package = compare_package(path, fresh, record_export_errors=record_export_errors)
     return {
+        "passed": bool(exact and replayed["passed"] and package["matches_synthetic_package"]),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "bytes": len(raw),
         "counts": dict(zip(("rows", "normal", "exceeded", "exceptions", "questions"), values)),
         "score": {"exact": result["exact"], "total": result["total"], "minimum_field_accuracy": minimum,
-                  "invented": result["invented"], "content_sha256": result["sha256"]},
+                  "invented": result["invented"], "content_sha256": result["sha256"],
+                  "schema_errors":result["schema_errors"],"source_lines_with_errors":result["source_lines_with_errors"]},
         "replay": replayed,
-        "package": compare_package(path, fresh),
+        "package": package,
     }
 
 
@@ -147,7 +209,7 @@ def replay_inputs(fixture, entry, folder):
     return files
 
 
-def check_collection(collection, directory=DIRECTORY, *, partial=False):
+def check_collection(collection, directory=DIRECTORY, *, partial=False, package=CURRENT_PACKAGE):
     """Числа выводятся из книг. Способ получения и время скачивания фиксирует оператор браузера."""
     observations = {}
     for item in collection:
@@ -172,10 +234,15 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
     missing = sorted(expected - set(observations))
     if set(observations) - expected:
         raise ValueError("В выпускной серии присутствует задача вне заранее зафиксированного плана.")
-    if not observations or (missing and not partial):
+    if missing and not partial:
         raise ValueError("Требуются три попытки на каждом наборе и отдельная четвёртая попытка базы с переименованием.")
     browser = json.loads((directory / "replies.json").read_text(encoding="utf-8"))
-    archive_sha = hashlib.sha256((ROOT / "submission/01-agent.zip").read_bytes()).hexdigest()
+    if not observations and (not isinstance(browser.get("not_started_reason"), str) or not browser["not_started_reason"].strip()):
+        raise ValueError("Для пустого кандидатного среза укажите наблюдаемую причину отсутствия запусков.")
+    package_bytes = package.read_bytes()
+    archive_sha = hashlib.sha256(package_bytes).hexdigest()
+    if archive_sha != RC1_SHA256 and archive_sha != hashlib.sha256(CURRENT_PACKAGE.read_bytes()).hexdigest():
+        raise ValueError("Для повтора используйте текущую поставку проекта или опубликованный ZIP кандидата RC1.")
     if browser["agent_zip_sha256"] != archive_sha or browser["text"] != "":
         raise ValueError("Архив или исходное пустое сообщение расходится с протоколом браузера.")
     replies = {(entry["dataset"], entry["run"]): entry for entry in browser["runs"]}
@@ -185,6 +252,9 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
         raise ValueError("Контрольная задача base/4 должна содержать исходные начисления с именем Сверка.xlsx.")
     runs, assessed, seen_cards = [], [], set()
     with tempfile.TemporaryDirectory() as temp:
+        installed = Path(temp)/"установленный навык"
+        with ZipFile(BytesIO(package_bytes)) as outer, ZipFile(BytesIO(outer.read("electricity-audit.zip"))) as skill:
+            skill.extractall(installed)
         for dataset, folder in DATASETS.items():
             fixture = ROOT / "fixtures" / folder
             gold = content(fixture / "Эталон.xlsx")
@@ -211,7 +281,10 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
                     continue
                 task = Path(temp) / dataset / str(key[1])
                 inputs = replay_inputs(fixture, entry, task / "вход")
-                current = Path(run(inputs, task / "повтор")["file"])
+                rebuilt = subprocess.run([sys.executable, "-X", "utf8", str(installed/"scripts/reconcile.py"),
+                                          "--output-dir", str(task/"повтор"), *map(str, inputs)], cwd=task, check=True,
+                                         capture_output=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                current = Path(json.loads(rebuilt.stdout)["file"])
                 with (directory / relative).open("rb") as stream:
                     workbook = load_workbook(stream)
                     try:
@@ -223,18 +296,20 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
                     raise ValueError(f"{key}: физические SHA-256 или имена входов расходятся с паспортом.")
                 runs.append({"dataset": dataset, "run": key[1], "file": relative.as_posix(), "ui_seconds": entry["seconds"],
                              "input_passport": passport, "reply": result,
-                             **inspect_download(directory / relative, fixture / "Эталон.xlsx", current)})
+                             **inspect_download(directory / relative, fixture / "Эталон.xlsx", current, record_export_errors=True)})
     if {r["file"] for r in runs} != {p.relative_to(directory).as_posix() for p in directory.rglob("*.xlsx")}:
         raise ValueError("В папке доказательств есть незарегистрированная книга.")
     for dataset in DATASETS:
-        if len({r["score"]["content_sha256"] for r in runs if r["dataset"] == dataset}) > 1:
+        if len({r["score"]["content_sha256"] for r in runs if r["dataset"] == dataset and r["passed"]}) > 1:
             raise ValueError(f"{dataset}: результаты разных задач отличаются.")
     totals = Counter()
     for row in runs:
         totals.update(row["counts"])
+    valid_books = {(r["dataset"],r["run"]) for r in runs if r["passed"]}
     return {
         "agent_zip_sha256": archive_sha,
         "complete_series": not missing,
+        **({"not_started_reason":browser["not_started_reason"]} if not observations else {}),
         "planned_tasks": len(expected),
         "expected_tasks": [{"dataset": group, "run": index} for group, index in sorted(expected)],
         "missing_tasks": [{"dataset": group, "run": index} for group, index in missing],
@@ -242,6 +317,7 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
         "reply_checks": assessed,
         "runs": runs,
         "aggregate": {"workbooks": len(runs), "task_card_downloads": sum(r["retrieval"] == "task_card" for r in collection),
+                      "workbooks_passed": len(valid_books),"workbooks_failed":len(runs)-len(valid_books),
                       "recovered_downloads": sum(r["retrieval"] == "recovered_after_followup" for r in collection),
                       "strict_replies_passed": sum(r["strict_template_passed"] for r in assessed),
                       "exact_bodies_passed": sum(r["exact_body"]["passed"] for r in assessed),
@@ -254,11 +330,13 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False):
                       "body_first_card_without_confirmation": sum(r["direct_without_confirmation"] and r["exact_body"]["passed"]
                                                                  for r in assessed),
                       "full_first_attempt_passed": sum(r["direct_without_confirmation"] and r["first_click_downloaded"] is True
-                                                       and r["exact_body"]["passed"] and r["ui_seconds"] <= 60 for r in assessed),
+                                                       and r["exact_body"]["passed"] and r["ui_seconds"] <= 60
+                                                       and (r["dataset"], r["run"]) in valid_books for r in assessed),
                       "deviation_examples_passed": sum(r["deviation_example_passed"] for r in assessed),
                       "registry_examples_passed": sum(r["registry_example_passed"] for r in assessed),
                       "ui_within_60_seconds": sum(r["ui_seconds"] <= 60 for r in assessed),
                       "exact_rows_across_runs": sum(r["score"]["exact"] for r in runs),
+                      "total_rows_across_runs": sum(r["score"]["total"] for r in runs),
                       "replayed_cells": sum(r["replay"]["checked_cells"] for r in runs), "counts_across_runs": dict(totals)},
     }
 
@@ -267,12 +345,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-from", type=Path, help="Сохранить новый протокол по отдельному журналу получения")
     parser.add_argument("--directory", type=Path, default=DIRECTORY, help="Каталог с replies.json и скачанными книгами")
+    parser.add_argument("--package", type=Path, default=CURRENT_PACKAGE, help="Установочный архив соответствующей серии")
     parser.add_argument("--partial", action="store_true", help="Промежуточный отдельный протокол с перечнем отсутствующих задач")
     args = parser.parse_args()
     try:
         if args.write_from:
             collection = json.loads(args.write_from.read_text(encoding="utf-8-sig"))
-            final = check_collection(collection, args.directory, partial=args.partial)
+            final = check_collection(collection, args.directory, partial=args.partial, package=args.package)
             name = "partial-downloads.json" if args.partial else PROTOCOL.name
             (args.directory / name).write_bytes((json.dumps(final, ensure_ascii=False, indent=2) + "\n").encode())
         else:
@@ -280,7 +359,8 @@ if __name__ == "__main__":
             stored = json.loads((args.directory / name).read_text(encoding="utf-8"))
             if type(stored.get("complete_series")) is not bool:
                 raise ValueError("В опубликованном протоколе нет явного признака полноты.")
-            final = check_collection(stored["collection"], args.directory, partial=args.partial or not stored["complete_series"])
+            final = check_collection(stored["collection"], args.directory, partial=args.partial or not stored["complete_series"],
+                                     package=args.package)
             if final != stored:
                 raise ValueError("Повторная проверка не совпала с опубликованным протоколом.")
         print(json.dumps(final["aggregate"], ensure_ascii=False))

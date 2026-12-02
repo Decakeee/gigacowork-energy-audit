@@ -42,7 +42,11 @@ jobs:
         run: python tools/check_evidence.py
       - name: Сверить книги, сообщения и выдачу GigaCowork с зафиксированным планом из 13 задач
         if: matrix.python == '3.12'
-        run: python tools/check_downloads.py
+        run: |
+          python tools/check_downloads.py
+          python tools/check_downloads.py --directory evidence/gigacowork-rc1-complete --package evidence/gigacowork-rc1-complete/01-agent.zip
+          python tools/compare_native.py --check evidence/native-comparison.json
+          python tools/measure_native_local.py --check evidence/native-local-timing.json
       - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов
         if: matrix.python == '3.12'
         run: |

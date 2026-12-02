@@ -1,11 +1,14 @@
 """Проверка фактов ответа и сборка сообщения сотруднику. Используется и на стенде."""
 import argparse
 from collections import Counter
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import secrets
 import sys
+import tempfile
+from zipfile import BadZipFile
 
 
 # Модель выбирает действие; формулировки согласованы с ролью сотрудника.
@@ -32,14 +35,18 @@ DELIVERIES = {
     "unavailable": "Книга рассчитана. Штатный инструмент выдачи файлов недоступен. Обратитесь к владельцу пространства.",
     "failed": "Книга рассчитана. Выдача файла не подтверждена. Повторите выдачу из этой задачи.",
 }
+UNVERIFIED_COPY = ("Книга рассчитана. Выданная копия не прошла проверку. "
+                   "Не используйте файл из карточки этой задачи для согласования. Повторите выдачу из исходного шаблона.")
 
 
-def native_target(root):
+def native_target(root, previous=None):
     """Выбирает свободное имя в корне сессии. Создание файла выполняет только инструмент Excel."""
     if not root.is_dir():
         raise ValueError("Для выдачи требуется существующий корень файлов текущей сессии.")
     for _ in range(8):
         name = f"Сверка-{secrets.token_hex(16)}.xlsx"
+        if name == previous:
+            continue
         try:
             (root / name).lstat()
         except FileNotFoundError:
@@ -133,7 +140,185 @@ def render(summary, expected, advice, fallback=False, delivery="local"):
                                     DELIVERIES[delivery]]))
 
 
+def check_native_template(path, summary):
+    """Сверяет заголовки и число сохранённых строк до передачи шаблона штатному Excel."""
+    from openpyxl import load_workbook
+    from report import DETAIL, EXCEPTIONS, LOG
+
+    layout = (("Отклонения", DETAIL, summary["rows"]),
+              ("Реестр исключений", EXCEPTIONS, summary["exceptions"] + summary["questions"]),
+              ("Журнал решений", LOG, summary["rows"]))
+    workbook = load_workbook(path, read_only=True)
+    try:
+        if workbook.sheetnames != [title for title, _, _ in layout]:
+            raise ValueError("Шаблон Excel не содержит ожидаемых трёх листов в нужном порядке.")
+        for title, columns, count in layout:
+            page = workbook[title]
+            header = next(page.values, ())
+            if list(header) != columns or page.max_row != count + 1:
+                raise ValueError(f"В шаблоне Excel не совпали заголовки или число строк листа «{title}».")
+    finally:
+        workbook.close()
+
+
+def native_excel_args(root, template, card_name):
+    """Параметры проверенной штатной операции записи в пространстве GigaCowork."""
+    return {"op": "write", "path": (root / card_name).as_posix(), "template": template.as_posix(),
+            "sheet": "Отклонения", "anchor": "A1", "rows": [["ID магазина"]]}
+
+
+def prepare_native(root, files, codes):
+    """Готовит внутреннюю книгу и буквальный текст до вызова штатного Excel."""
+    from native_check import template_digest
+    from reconcile import run
+
+    root = root.resolve()
+    card_name = native_target(root)
+    # Входы и результаты повторных запусков остаются в разных каталогах.
+    target = Path(tempfile.mkdtemp(dir=root, prefix="audit-result-"))
+    try:
+        summary = run(files, target)
+        raw = json.dumps(dict(zip(("deviations", "exceptions"), codes))) if codes else None
+        body = chat_reply(raw, summary, delivery="card") if raw else factual_reply(summary, delivery="card")
+        workbook = Path(summary["file"])
+        check_native_template(workbook, summary)
+        handoff = {
+            "schema": 1, "attempt": 1, "card_name": card_name,
+            "template": workbook.relative_to(root).as_posix(),
+            "template_sha256": template_digest(workbook),
+            "excel_args": native_excel_args(root, workbook, card_name),
+            "handoff": (target / "Финал.json").relative_to(root).as_posix(),
+            "body": body, "body_sha256": sha256(body.encode("utf-8")).hexdigest(),
+        }
+        save_native(target / "Финал.json", handoff)
+    except Exception:
+        # Удаляем только результаты этого незавершённого вызова.
+        (target / "Сверка.xlsx").unlink(missing_ok=True)
+        (target / "Финал.json").unlink(missing_ok=True)
+        target.rmdir()
+        raise
+    return handoff
+
+
+def save_native(path, handoff):
+    data = json.dumps(handoff, ensure_ascii=False, indent=2).encode("utf-8")
+    out = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(out.name)
+    try:
+        with out:
+            out.write(data)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def read_native(path, expected_sha256):
+    """Проверяет внутреннюю запись текущего расчёта перед повтором или показом клиентом."""
+    data = json.loads(path.read_bytes())
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise ValueError("Неизвестный формат записи финального ответа.")
+    if (not isinstance(data.get("body"), str) or expected_sha256 != data.get("body_sha256")
+            or sha256(data["body"].encode("utf-8")).hexdigest() != expected_sha256):
+        raise ValueError("Контрольная сумма текста отличается от результата расчёта.")
+    if not re.fullmatch(r"Сверка-[0-9a-f]{32}\.xlsx", str(data.get("card_name", ""))):
+        raise ValueError("Некорректное имя карточки в записи расчёта.")
+    return data
+
+
+class RetryNative(ValueError):
+    """Первая выданная копия не прошла проверку. Публичный текст успеха пока не выдаётся."""
+
+
+def present_native(path, handoff, card_name, card_file, *, unavailable=False):
+    """Успех требует квитанции и фактических байтов текущей карточки в корне сессии."""
+    from native_check import check_native_copy, template_digest
+
+    failed = handoff["body"] + "\n\n" + DELIVERIES["failed"]
+    unverified = handoff["body"] + "\n\n" + UNVERIFIED_COPY
+    if unavailable:
+        return handoff["body"] + "\n\n" + DELIVERIES["unavailable"]
+    if card_name != handoff["card_name"] or card_file is None:
+        return failed
+    root = path.parent.parent
+    template = path.parent / "Сверка.xlsx"
+    try:
+        if template_digest(template) != handoff["template_sha256"]:
+            return unverified
+    except OSError:
+        return unverified
+    try:
+        expected = root / card_name
+        if (expected.is_symlink() or card_file.is_symlink() or card_file.resolve(strict=True) != expected
+                or not expected.is_file() or expected.samefile(template)):
+            raise ValueError("Карточка не относится к новой книге в корне этой сессии.")
+        check_native_copy(template, expected)
+    except Exception as error:
+        # Любая недоступная или нечитаемая книга остаётся невыданной.
+        if handoff["attempt"] == 1:
+            raise RetryNative(f"Копия не прошла проверку. Переиздайте из исходного шаблона: {error}") from error
+        return unverified
+    return handoff["body"]
+
+
+def native_command():
+    parser = argparse.ArgumentParser(description="Подготовка буквального ответа и параметров карточки Excel")
+    operation = parser.add_mutually_exclusive_group(required=True)
+    operation.add_argument("--prepare-native", metavar="КОРЕНЬ_СЕССИИ", type=Path)
+    operation.add_argument("--retry-native", metavar="ФИНАЛ_JSON", type=Path)
+    operation.add_argument("--present-native", metavar="ФИНАЛ_JSON", type=Path)
+    parser.add_argument("files", metavar="XLSX", nargs="*", type=Path)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--select", nargs=2, metavar=("ОТКЛОНЕНИЯ", "РЕЕСТР"))
+    choice.add_argument("--facts-only", action="store_true")
+    receipt = parser.add_mutually_exclusive_group()
+    receipt.add_argument("--card-name", help="Имя из подтверждённой отдельной карточки текущего вызова Excel")
+    receipt.add_argument("--unavailable", action="store_true")
+    parser.add_argument("--card-file", type=Path, help="Фактический путь созданной Excel книги в корне сессии")
+    parser.add_argument("--body-sha256", help="Отпечаток из первой строки исходного успешного расчёта")
+    args = parser.parse_args()
+    if args.prepare_native:
+        if (len(args.files) != 3 or not (args.select or args.facts_only)
+                or args.card_name or args.card_file or args.unavailable or args.body_sha256):
+            parser.error("Для подготовки передайте три книги и --select с двумя кодами либо --facts-only.")
+        data = prepare_native(args.prepare_native, args.files, args.select)
+    else:
+        if args.files or args.select or args.facts_only:
+            parser.error("Входные книги и выбор действий нужны только при подготовке.")
+        path = (args.present_native or args.retry_native).resolve()
+        if not args.body_sha256:
+            parser.error("Нужен --body-sha256 из исходного расчёта.")
+        data = read_native(path, args.body_sha256)
+        if args.present_native:
+            return present_native(path, data, args.card_name, args.card_file, unavailable=args.unavailable)
+        if args.card_name or args.card_file or args.unavailable:
+            parser.error("Подтверждение Excel нужно только при показе клиентом.")
+        if data.get("attempt") != 1:
+            raise ValueError("Повтор выдачи уже использован.")
+        from native_check import template_digest
+        root = path.parent.parent
+        template = path.parent / "Сверка.xlsx"
+        if template_digest(template) != data["template_sha256"]:
+            raise ValueError("Внутренний шаблон изменён. Повтор выдачи по нему невозможен.")
+        name = native_target(root, previous=data["card_name"])
+        data.update(card_name=name, excel_args=native_excel_args(root, template, name), attempt=2)
+        save_native(path, data)
+    # Первая строка машинная, после одной пустой строки — готовый текст с исходными абзацами.
+    header = {k: v for k, v in data.items() if k != "body"}
+    return json.dumps(header, ensure_ascii=False) + "\n\n" + data["body"]
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["--prepare-native"], ["--retry-native"], ["--present-native"]):
+        from openpyxl.utils.exceptions import InvalidFileException
+
+        try:
+            sys.stdout.buffer.write(native_command().encode("utf-8"))
+        except RetryNative as error:
+            print(str(error), file=sys.stderr)
+            sys.exit(3)
+        except (OSError, ValueError, KeyError, BadZipFile, InvalidFileException) as error:
+            sys.exit(f"Подготовка выдачи: {error}")
+        sys.exit(0)
     if sys.argv[1:] == ["--actions"]:
         print(json.dumps(ACTIONS, ensure_ascii=False))
         sys.exit(0)

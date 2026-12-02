@@ -26,10 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
 VERSION = "v1.6.0"
 NATIVE_RECORD = ROOT / "evidence/gigacowork/downloads.json"
-PARTIAL = NATIVE_RECORD.exists() and json.loads(NATIVE_RECORD.read_bytes()).get("complete_series") is False
-TAG = f"{VERSION}-rc.1" if PARTIAL else VERSION
+TAG = VERSION if NATIVE_RECORD.exists() and json.loads(NATIVE_RECORD.read_bytes()).get("complete_series") else VERSION + "-rc.2"
 SOURCE = f"{URL}/blob/{TAG}"
 HISTORY = f"{URL}/blob/v1.5.0"
+RC_ARCHIVE = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
 GROUPS = (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц"), ("winter", "Зима"))
 W, H = A4
 M = 43
@@ -118,7 +118,7 @@ def footer(c, chapter):
     c.setFont("Sans", 8.4)
     c.setFillColor(HexColor(MUTED))
     c.drawString(M, 25, f"GigaCowork   /   Сверка начислений     ·     {chapter}")
-    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / 10")
+    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / 11")
     c.showPage()
 
 
@@ -167,13 +167,14 @@ def cover(c):
     rule(c, M, 595, WIDTH)
     label(c, M, 648, "СОДЕРЖАНИЕ")
     text(c, M, 672, "02  Правила    ·    03  Excel    ·    04  Зимний набор    ·    05  API и CLI", 10.6)
-    text(c, M, 696, "06  GigaCowork    ·    07  Ответы в чате    ·    08  Пороги    ·    09  Пилот    ·    10  Мотивация", 10.4)
+    text(c, M, 696, "06  GigaCowork    ·    07  Две серии    ·    08  Ответы в чате    ·    09  Пороги", 10.4)
+    text(c, M, 720, "10  Пилот    ·    11  Мотивация", 10.4)
     footer(c, f"Версия {TAG[1:]}")
 
 
 def rules(c):
     top = page(c, "Методика", "Как строка получает статус",
-               "Скрипт читает три вложения и применяет правила по порядку. Модель выбирает рекомендацию для сотрудника после сохранения Excel.")
+               "Скрипт читает три вложения, применяет правила по порядку и определяет статус каждой строки. Модель выбирает формулировку рекомендации для сотрудника.")
     top = table(c, top, ["Шаг", "Что проверяется", "Решение при срабатывании"], [
         ("01", "ID магазина, период, числовое потребление.", "Запросить отсутствующее или некорректное поле."),
         ("02", "Единственное совпадение ID в справочнике. Коллизия написаний требует разбора.", "Требуется уточнение."),
@@ -304,9 +305,10 @@ def live(c, preview=False):
 
 def native(c, preview=False):
     top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",
-               "Оператор выбирал агента и отправлял три вложения при пустом поле сообщения. Время и текст взяты из интерфейса. Скачанным считается файл, который открыли и сверили с эталоном.")
+               "По регламенту оператор выбирает агента и отправляет три вложения при пустом поле сообщения. Время и текст фиксируются в интерфейсе. Каждую скачанную книгу открывают и сверяют с эталоном.")
     report_path = "evidence/gigacowork/downloads.json"
-    if preview and (not (ROOT / report_path).is_file() or "exact_bodies_passed" not in read(report_path)["aggregate"]):
+    if preview and (not (ROOT / report_path).is_file() or not read(report_path).get("reply_checks")
+                    or read(report_path).get("agent_zip_sha256") != sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()):
         paragraph_pair(c, top, "Предварительная вёрстка", "Ожидается независимая проверка скачанных книг.")
         footer(c, "Нативная выдача Excel")
         return
@@ -319,6 +321,22 @@ def native(c, preview=False):
     package_hash = sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
     if any(source["agent_zip_sha256"] != package_hash for source in (observations, evidence)):
         raise ValueError("Нативные наблюдения относятся к другому архиву агента.")
+    if not observations["runs"]:
+        top = paragraph_pair(c, top, "Платформенная серия ожидается",
+                             f"Заключительных ответов нового архива — 0 из {evidence['planned_tasks']}. " + observations["not_started_reason"] +
+                             " Для этой версии время, дословность ответа, клики и качество скачанных с платформы книг пока не измерены.")
+        top = table(c, top+4, ["Проверка", "Что зафиксировано"], [
+            ("GigaCowork · текущий архив", "Наблюдавшихся ответов — 0. Скачанных книг — 0. Запланированы три задачи на каждом наборе и дополнительная базовая задача."),
+            ("GigaChat API и Codex CLI", "Журналы, время и результаты проверки этого же архива представлены на предыдущей странице."),
+            ("Полная серия кандидата 1.6.0-rc.1", "После восстановления сервиса история дополнена до 13 задач. Результаты и ошибки прежней сборки приведены на следующей странице.")], [.37,.63], 9.9)
+        top = paragraph_pair(c, top+20, "Что изменилось в выдаче",
+                             "Скрипт готовит параметры встроенного Excel и сохраняет текст ответа. После записи он сравнивает фактический файл с расчётом, включая значения, типы ячеек, формулы, оформление, примечания, ссылки и паспорт трёх входов. При расхождении предусмотрена одна новая выдача из исходного шаблона.")
+        top = paragraph_pair(c, top, "Как подтвердить результат на платформе",
+                             "В новой задаче нужно приложить три исходные книги, оставить поле сообщения пустым и сохранить заключительный текст. Исход первого нажатия «Скачать» записывают до повтора. Полученную книгу отдельно проверяют по эталону и повторным расчётом.")
+        link(c, M, top, "Протокол нативных запусков", f"{SOURCE}/docs/Прогон-GigaCowork.md")
+        link(c, M+260, top, "Зафиксированное состояние", f"{SOURCE}/evidence/gigacowork/downloads.json")
+        footer(c, "Нативная выдача Excel")
+        return
     rows = []
     durations = []
     reviewed = {(item["dataset"], item["run"]): item for item in evidence["reply_checks"]}
@@ -358,7 +376,7 @@ def native(c, preview=False):
     differences = sum(r["replay"]["difference_count"] for r in runs)
     minimum = min((r["score"]["minimum_field_accuracy"] for r in runs), default=None)
     invented = sum(r["score"]["invented"] for r in runs)
-    verified = (f"Доступно для проверки {len(runs)} из {total} книг. С эталоном совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Точность каждого поля на трёх листах — {minimum:.0%}, подстановок вместо пропусков — {invented}. При пересчёте сверили {decimal_ru(checked, 0)} ячеек с форматами, примечаниями и ссылками. Различий — {differences}."
+    verified = (f"Получено файлов — {len(runs)}. Полностью прошли сверку {aggregate.get('workbooks_passed',len(runs))} из {total} книг. Совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Минимальная точность по полям — {minimum:.0%}, подстановок вместо пропусков — {invented}. Пересчёт охватил {decimal_ru(checked, 0)} ячеек с форматами, примечаниями и ссылками. Различий — {differences}."
                 if runs else "На момент фиксации скачанные файлы отсутствуют. Независимая сверка Excel ожидается.")
     top = paragraph_pair(c, top, "Проверка скачанных файлов", verified)
     renamed = next((r for r in runs if r["dataset"] == "base" and r["run"] == 4), None)
@@ -375,6 +393,53 @@ def native(c, preview=False):
     link(c, M, top, "Протокол нативных запусков", f"{SOURCE}/docs/Прогон-GigaCowork.md")
     link(c, M+260, top, "Проверка скачанных XLSX", f"{SOURCE}/evidence/gigacowork/downloads.json")
     footer(c, "Нативная выдача Excel")
+
+
+def compare_native(c, preview=False):
+    top = page(c, "Измерения  /  две версии", "Сравнение двух выпусков",
+               "В плане каждой серии четыре базовые задачи и по три задачи на остальных наборах. Исходные данные и критерии совпадают. В новой версии финальный скрипт сравнивает фактический файл с расчётом.")
+    previous_path = "evidence/gigacowork-rc1-complete/downloads.json"
+    current_path = "evidence/gigacowork/downloads.json"
+    if preview and not (ROOT / previous_path).exists():
+        paragraph_pair(c, top, "Предварительная вёрстка", "Сопоставление заполняется после записи обеих серий.")
+        footer(c, "Сопоставление выпусков")
+        return
+    old, new = read(previous_path), read(current_path)
+    release_sha = sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+    if old["agent_zip_sha256"] != RC_ARCHIVE or new["agent_zip_sha256"] != release_sha or release_sha == RC_ARCHIVE:
+        raise ValueError("Для сравнения нужны зафиксированные наблюдения двух разных архивов.")
+    def timeline(series):
+        clicks = {(r["dataset"],r["run"]): r for r in series["collection"]}
+        return clicks, [r["ui_seconds"] for r in series["reply_checks"]]
+    original, times_old = timeline(old)
+    final, times_new = timeline(new)
+    if not old["complete_series"] or len(times_old) != 13 or old["expected_tasks"] != new["expected_tasks"]:
+        raise ValueError("Планы двух серий различаются.")
+    if any(original[key]["first_click_downloaded"] is not False for key in (("base", 1), ("winter", 1))):
+        raise ValueError("Документированные исходы двух первых кликов кандидата расходятся с историей.")
+    rows = []
+    for label, key in (
+            ("Ответ совпал посимвольно", "exact_bodies_passed"),
+            ("Карточка появилась в первом ответе", "first_response_cards"),
+            ("Файл получен с первого нажатия", "first_click_downloads"),
+            ("Не потребовалось разрешение оператора", "no_confirmations"),
+            ("До 60 секунд по интерфейсу", "ui_within_60_seconds"),
+            ("Физически получены книги", "workbooks"),
+            ("Книга полностью прошла независимую сверку", "workbooks_passed"),
+            ("Все условия вместе, включая верную книгу", "full_first_attempt_passed")):
+        rows.append((label, f"{old['aggregate'][key]} / 13",
+                     f"{new['aggregate'][key]} / {len(times_new)}" if times_new else "нет наблюдений"))
+    rows.append(("Медиана времени по интерфейсу", f"{median(times_old):g} с", f"{median(times_new):g} с" if times_new else "не измерена"))
+    top = table(c, top, ["Наблюдаемый результат", "1.6.0-rc.1", TAG[1:]], rows, [.57, .215, .215], 9.6)
+    top = paragraph_pair(c, top+15, "Что показала проверка предрелиза",
+                         "У базовой №1 и зимней №1 первое нажатие «Скачать» не дало файла. После восстановления в «Магазины» №2 обнаружили 24 текстовых даты вместо дат Excel, а в «Зима» №2 отсутствовал заголовок A1 «ID магазина». Ошибки скачивания и ошибки книги учитываются раздельно.")
+    timing = read("evidence/native-local-timing.json")
+    previous, candidate = [timing["summary"][p]["median_seconds"] for p in ("previous","candidate")]
+    top = paragraph_pair(c, top, "Сколько времени заняла проверка",
+                         f"В 16 парных измерениях число вызовов Python сократилось с трёх до двух. Медиана подготовки — {decimal_ru(previous['prepare'],3)} и {decimal_ru(candidate['prepare'],3)} с. Медиана полного пути с проверкой выданного файла — {decimal_ru(previous['workflow'],3)} и {decimal_ru(candidate['workflow'],3)} с. Здесь Excel имитировался локально.")
+    link(c, M, top, "Сопоставление задач по номерам", f"{SOURCE}/docs/Прогон-GigaCowork.md")
+    link(c, M+260, top, "Исходный срез предрелиза", f"{URL}/blob/v1.6.0-rc.1/evidence/gigacowork/downloads.json")
+    footer(c, "Сопоставление выпусков")
 
 
 def rescoring(c):
@@ -490,8 +555,8 @@ def build(path, preview=False):
     c.setTitle("Сверка начислений за электроэнергию")
     c.setAuthor("Decakeee")
     c.setSubject("Алгоритм, контрольные прогоны и условия приёмки в GigaCowork")
-    for section in (cover, rules, workbook, winter, live, native, rescoring, robustness, pilot, motivation):
-        if section in (live, native):
+    for section in (cover, rules, workbook, winter, live, native, compare_native, rescoring, robustness, pilot, motivation):
+        if section in (live, native, compare_native):
             section(c, preview)
         else:
             section(c)

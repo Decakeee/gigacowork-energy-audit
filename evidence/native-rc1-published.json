@@ -1,0 +1,109 @@
+{
+  "source_tag": "v1.6.0-rc.1",
+  "source_commit": "eb0ea14c91765ec3ac4b256a6f9b9e9fceb00c54",
+  "archive_sha256": "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca",
+  "source_replies_sha256": "a06e65e4418304aa1700813c4f1dc2890374d2418d040a9380140f2c5fc68ccf",
+  "source_downloads_sha256": "931479046eb7fb97ea83e0ca15dde0b3ed1086e431ec6208e903e84d96a8d382",
+  "planned": 13,
+  "observed": 8,
+  "metrics_at_publication": {
+    "workbooks": 3,
+    "first_click_downloads": 3,
+    "exact_bodies_passed": 7,
+    "ui_within_60_seconds": 5
+  },
+  "observations": [
+    {
+      "dataset": "base",
+      "run": 1,
+      "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+      "seconds": 74,
+      "attachment_card": "Сверка-29e1dd5837f84ae7e0fb0acfa1850626.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "base",
+      "run": 4,
+      "reply_sha256": "751f370e6edd98d21408b04cb7327aa33f81542e4ccb51a9158c5676ddb57fe3",
+      "seconds": 82,
+      "attachment_card": "Сверка-aad3bec57402003ca9c680efc55d8ded.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "reply_sha256": "40366cb88e4117fb2abfbba6f2bfb90b6d806d87cbb6677d4d4629cd3ae11119",
+      "seconds": 48,
+      "attachment_card": "Сверка-70353cb18e769c43fe938a60d57acc91.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "reply_sha256": "40366cb88e4117fb2abfbba6f2bfb90b6d806d87cbb6677d4d4629cd3ae11119",
+      "seconds": 60,
+      "attachment_card": "Сверка-1ae010afd0a8cd8fd397e57c3d470b7b.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+      "seconds": 54,
+      "attachment_card": "Сверка-b81d3b5b6443d875c9fac1e79250627a.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+      "seconds": 127,
+      "attachment_card": "Сверка-bd3318838bbe0970ef3457f8c9d055cb.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "winter",
+      "run": 1,
+      "reply_sha256": "d891fb9e6e84b335e785be05ef71ae53a00a8492c135b78b1ba6b65d2973bc0f",
+      "seconds": 53,
+      "attachment_card": "Сверка-dff838a0d2121998aaea38bf182f9906.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+      "seconds": 33,
+      "attachment_card": "Сверка-ba071402baa515d475f07ef242011577.xlsx",
+      "first_response_card": true,
+      "confirmation_count": 0
+    }
+  ],
+  "downloaded_books_at_publication": [
+    {
+      "dataset": "base",
+      "run": 4,
+      "bytes": 16133,
+      "sha256": "bd04e1902e418d2dd0ed2fc7f87364331d859e8ef91e8b36f8d33b0c00424b15"
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "bytes": 15588,
+      "sha256": "87ec7838043574fe0670061b8bbb1be7e822ef9bd7263074ddf208afbc02989d"
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "bytes": 15072,
+      "sha256": "d5c38aae3266f3f2610b4d24868db46f2d3ce88b895689754d91c64d721a6d15"
+    }
+  ]
+}

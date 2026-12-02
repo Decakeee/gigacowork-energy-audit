@@ -6,7 +6,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ["SKILL.md", "scripts/inputs.py", "scripts/rules.py", "scripts/report.py", "scripts/provenance.py",
-         "scripts/reconcile.py", "scripts/response.py", "references/thresholds.json"]
+         "scripts/reconcile.py", "scripts/response.py", "scripts/native_check.py", "references/thresholds.json"]
 PRIMARY_DATA = {
     "": ("Магазины.xlsx", "Начисления.xlsx", "Нормативы.xlsx"),
     "Магазины": ("Операции.xlsx", "Планы.xlsx", "Точки.xlsx"),

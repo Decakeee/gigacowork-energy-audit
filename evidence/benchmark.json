@@ -1,6 +1,6 @@
 {
-  "measured_at_utc": "2026-12-02T16:49:31+00:00",
-  "engine_sha256": "a323b41f85d2126159a27cedcf58c5184da24685e17385c1fd32b738f6521df5",
+  "measured_at_utc": "2026-12-02T17:45:24+00:00",
+  "engine_sha256": "1928ca519744de80bdc4de9f3a07b58f943da5f82f02966f664a7b1786398f78",
   "environment": {
     "os": "Windows",
     "os_version": "10.0.26300",
@@ -14,12 +14,12 @@
     {
       "rows": 100,
       "seconds": [
-        0.701,
-        0.723,
-        0.781
+        1.378,
+        1.266,
+        1.213
       ],
-      "median_seconds": 0.723,
-      "max_seconds": 0.781,
+      "median_seconds": 1.266,
+      "max_seconds": 1.378,
       "verified": {
         "statuses": {
           "В норме": 50,
@@ -37,12 +37,12 @@
     {
       "rows": 1000,
       "seconds": [
-        1.781,
-        1.742,
-        1.731
+        2.944,
+        2.313,
+        2.335
       ],
-      "median_seconds": 1.742,
-      "max_seconds": 1.781,
+      "median_seconds": 2.335,
+      "max_seconds": 2.944,
       "verified": {
         "statuses": {
           "В норме": 500,
@@ -60,12 +60,12 @@
     {
       "rows": 5000,
       "seconds": [
-        6.962,
-        6.879,
-        6.946
+        9.863,
+        9.286,
+        9.681
       ],
-      "median_seconds": 6.946,
-      "max_seconds": 6.962,
+      "median_seconds": 9.681,
+      "max_seconds": 9.863,
       "verified": {
         "statuses": {
           "В норме": 2500,
