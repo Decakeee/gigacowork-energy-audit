@@ -57,12 +57,22 @@ jobs:
           python-version: "3.12"
       - name: Собрать среду демонстрации
         run: python tools/build_demo.py
-      - name: Установить браузер для испытаний
+      - name: Подготовить Playwright и браузер
         run: |
           python -m pip install -r requirements.txt playwright==1.56.0
-          python -m playwright install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+            echo "AUDIT_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
       - name: Проверить форму и скачать три отчёта для сверки с эталоном
-        run: python tools/demo_check.py
+        run: |
+          if [ -n "${AUDIT_CHROME:-}" ]; then
+            python tools/demo_check.py --chrome "$AUDIT_CHROME"
+          else
+            python tools/demo_check.py
+          fi
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.ref == 'refs/heads/main'
         with:
