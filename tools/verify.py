@@ -141,6 +141,8 @@ def verify(folder, harness, output, dataset=GOLD.parent):
         if harness:
             log = json.loads((dest/"run.json").read_text(encoding="utf-8"))
             seconds = log["seconds"]
+            if log.get("reply_source") == "facts_only":
+                observation_errors.append("Выдана фактическая сводка. Ответ модели отсутствует.")
             summary = log["tool_output"]
             event = log.get("event")
             attached = event.get("attachments") if isinstance(event, dict) else None

@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import harness
-from verify import score
+from verify import score, verify
 
 
 class CodexHarnessTests(unittest.TestCase):
@@ -50,3 +50,22 @@ class CodexHarnessTests(unittest.TestCase):
             self.assertNotIn(str(root), json.dumps(log, ensure_ascii=False))
             self.assertIn("Черновик уведомления.", log["reply"])
             self.assertEqual(score(root / "observed/Сверка.xlsx", ROOT / "fixtures/Эталон.xlsx")["errors"], [])
+
+    def test_timeout_keeps_workbooks_and_does_not_count_as_model_success(self):
+        dataset = ROOT / "fixtures"
+        with tempfile.TemporaryDirectory() as temp, patch("harness.choose_actions", side_effect=TimeoutError("модель недоступна")):
+            root = Path(temp)
+            for i in range(1, 4):
+                result = root / f"run-{i}"
+                harness.execute(root / f"task-{i}", result, "имитация для теста", None, dataset)
+                log = json.loads((result / "run.json").read_text(encoding="utf-8"))
+                self.assertEqual(log["reply_source"], "facts_only")
+                self.assertIsNone(log["actions"])
+                self.assertIn("Рекомендации модели недоступны", log["reply"])
+                self.assertTrue((result / "Сверка.xlsx").is_file())
+            self.assertFalse(verify(root, True, root / "metrics.json", dataset))
+            harness.compact_evidence(root, root / "итоги.json", dataset)
+            records = json.loads((root / "итоги.json").read_text(encoding="utf-8"))
+            self.assertFalse(records["passed"])
+            self.assertTrue(records["consistent"])
+            self.assertTrue(all(r["exact"] == r["total"] == 28 and r["model_error"] for r in records["runs"]))

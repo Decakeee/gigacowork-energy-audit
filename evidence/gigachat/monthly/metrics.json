@@ -5,7 +5,7 @@
   "runs": [
     {
       "run": 1,
-      "seconds": 1.063,
+      "seconds": 0.998,
       "observation_errors": [],
       "schema": true,
       "schema_errors": [],
@@ -60,7 +60,7 @@
     },
     {
       "run": 2,
-      "seconds": 1.068,
+      "seconds": 0.99,
       "observation_errors": [],
       "schema": true,
       "schema_errors": [],
@@ -115,7 +115,7 @@
     },
     {
       "run": 3,
-      "seconds": 1.001,
+      "seconds": 1.032,
       "observation_errors": [],
       "schema": true,
       "schema_errors": [],

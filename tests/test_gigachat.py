@@ -25,10 +25,10 @@ class GigaChatTests(unittest.TestCase):
             query = json.loads(body)
             self.assertEqual(query["model"], "GigaChat-2")
             brief = json.loads(query["messages"][1]["content"])
+            self.assertEqual(set(brief), {"counts", "reasons"})
             self.assertEqual(set(brief["reasons"]), {"Даты покрывают часть календарного месяца",
                                                      "Несовпадение или неизвестность единиц", "Нет норматива"})
-            reply = json.dumps(brief | {"advice":{"deviations":"Сверьте объём со счётом.",
-                                                  "exceptions":"Уточните причину у поставщика."}}, ensure_ascii=False)
+            reply = json.dumps({"deviations":"compare_period", "exceptions":"ask_provider"})
             return {"model": "тестовая-заглушка", "choices": [{"message": {"content": reply}}]}
 
         with tempfile.TemporaryDirectory() as temp, patch.object(agent, "post", side_effect=fake):
@@ -87,3 +87,16 @@ class GigaChatTests(unittest.TestCase):
             agent.token("private\r\nvalue", None)
         self.assertNotIn("private", str(error.exception))
         send.assert_not_called()
+
+    def test_network_failure_after_calculation_keeps_current_book_and_factual_reply(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(agent, "token", side_effect=TimeoutError("тайм-аут")):
+            dest = Path(temp) / "series"
+            with self.assertRaises(TimeoutError):
+                agent.series(dest, "test-only", None)
+            result = dest/"run-1"
+            log = json.loads((result/"failure.json").read_text(encoding="utf-8"))
+            self.assertEqual(log["reply_source"], "facts_only")
+            self.assertEqual((result/"Ответ.txt").read_text(encoding="utf-8"), log["reply"])
+            self.assertIn("Рекомендации модели недоступны", log["reply"])
+            self.assertTrue((result/"Сверка.xlsx").is_file())
+            self.assertFalse((result/"run.json").exists())

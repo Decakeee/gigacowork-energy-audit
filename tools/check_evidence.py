@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from verify import ROOT, verify
-from gigachat_run import chat_reply
+from gigachat_run import chat_reply, model_brief
 from replay import replay
 
 DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц"}
@@ -24,6 +24,8 @@ def check(directory, package, output):
                 raise ValueError(f"{name}/{run}: архив в журнале отличается от поставки.")
             if log.get("provider") != "GigaChat API" or not log.get("model", "").startswith("GigaChat"):
                 raise ValueError(f"{name}/{run}: отсутствует идентификация стенда и модели.")
+            if log.get("reply_source") != "model" or log.get("model_input") != model_brief(log["tool_output"]):
+                raise ValueError(f"{name}/{run}: отсутствует подтверждение ответа модели по агрегированным данным.")
             event = log.get("event", {})
             if event.get("text") != "" or sorted(event.get("attachments", [])) != filenames:
                 raise ValueError(f"{name}/{run}: событие запуска расходится с набором.")

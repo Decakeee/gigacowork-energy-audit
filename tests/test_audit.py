@@ -1,7 +1,8 @@
 """Проверки публикуемых архивов, эталона и граничных случаев."""
-import io
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ import generate
 import generate_stores
 from decimal import Decimal
 from inputs import identifier, number, read_input
-from package import build
+from chat_audit import reply_errors
 from reconcile import run
 from verify import content, score
 
@@ -143,20 +144,47 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(statuses, {2,6})
 
     def test_packaged_skill(self):
-        import subprocess
-        build(self.temp)
-        with ZipFile(self.temp/"01-agent.zip") as outer:
-            self.assertEqual(set(outer.namelist()), {"electricity-audit.zip","system-prompt.txt","Установка.md"})
-            with ZipFile(io.BytesIO(outer.read("electricity-audit.zip"))) as skill:
-                self.assertIn("SKILL.md", skill.namelist())
-                skill.extractall(self.temp/"unpacked")
-        with ZipFile(self.temp/"02-test-data.zip") as data:
-            data.extractall(self.temp/"inputs")
-        for folder in (self.temp/"inputs", self.temp/"inputs/Магазины"):
-            out = self.temp/"from-zip"/folder.name
-            subprocess.run([sys.executable, str(self.temp/"unpacked/scripts/reconcile.py"), "--output-dir", str(out),
-                            *map(str, (folder/"Вход").glob("*.xlsx"))], check=True, capture_output=True)
-            self.assertEqual(score(out/"Сверка.xlsx", folder/"Эталон.xlsx")["errors"], [])
+        installer = self.temp / "Поставка агента"
+        skill = self.temp / "Установленный навык"
+        datasets = self.temp / "Контрольные наборы"
+        task = self.temp / "Пустая рабочая папка"
+        task.mkdir()
+        with ZipFile(ROOT / "submission/01-agent.zip") as outer:
+            self.assertEqual(set(outer.namelist()), {"electricity-audit.zip", "system-prompt.txt", "Установка.md"})
+            outer.extractall(installer)
+        with ZipFile(installer / "electricity-audit.zip") as inner:
+            self.assertIn("SKILL.md", inner.namelist())
+            inner.extractall(skill)
+        with ZipFile(ROOT / "submission/02-test-data.zip") as data:
+            data.extractall(datasets)
+
+        # Процесс видит только установленный навык и зависимости интерпретатора.
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+
+        def execute_script(script, *args):
+            command = [sys.executable, "-X", "utf8", str(skill / "scripts" / script), *map(str, args)]
+            result = subprocess.run(command, cwd=task, env=env, encoding="utf-8", capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        for folder in (datasets, datasets / "Магазины", datasets / "Месяц"):
+            with self.subTest(dataset=folder.name):
+                out = Path("Готовые отчёты") / folder.name
+                inputs = [os.path.relpath(f, task) for f in sorted((folder / "Вход").glob("*.xlsx"))]
+                stdout = execute_script("reconcile.py", "--save-summary", "--output-dir", out, *inputs)
+                summary = json.loads(stdout)
+                result_file = task / summary["file"]
+                self.assertEqual(result_file.resolve(), (task / out / "Сверка.xlsx").resolve())
+                reference = folder / "Эталон.xlsx"
+                self.assertEqual(score(result_file, reference)["errors"], [])
+
+                draft = out / "Черновик ответа.json"
+                advice = {key: options[0] for key, options in summary["allowed_advice"].items()}
+                payload = dict(summary["facts"], advice=advice)
+                (task / draft).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                reply = execute_script("response.py", out / "Сверка.json", draft)
+                self.assertEqual(reply_errors(reply, content(reference)), [])
 
     def test_text_identifiers_remain_literal(self):
         self.replacement("Начисления", lambda s: setattr(s["G2"], "value", "=1+1"))

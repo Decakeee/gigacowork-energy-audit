@@ -14,10 +14,20 @@ def words(value):
 
 
 def identifier(value):
-    # Между двумя числовыми частями граница значима: ТТ-01-02 и ТТ-0102 — разные ключи.
-    parts = re.split(r"(?<=[0-9])[\W_]+(?=[0-9])", words(value))
-    compact = ["".join(ch for ch in part if ch.isalnum()) for part in parts]
-    return ":".join(re.sub(r"[0-9]+", lambda m: m[0].lstrip("0") or "0", part) for part in compact)
+    """Ключ магазина. Значимые знаки и буквы сохраняются при поиске магазина и плана."""
+    code = unicodedata.normalize("NFC", label(value)).lower()
+    if not any(ch.isalnum() for ch in code):
+        return ""
+
+    def separator(match):
+        # 01-02 и 0102 обозначают разные структуры кода.
+        between_numbers = code[match.start() - 1].isdecimal() and code[match.end()].isdecimal()
+        return " " if between_numbers else ""
+
+    # Игнорируем только оформительские разделители между буквенно-числовыми частями.
+    # Например, NFKC превратил бы самостоятельный знак № в буквы No.
+    compact = re.sub(r"(?<=[^\W_])[\s._\-‐‑‒–—―]+(?=[^\W_])", separator, code)
+    return re.sub(r"[0-9]+", lambda m: m[0].lstrip("0") or "0", compact)
 
 
 def label(value):
@@ -173,10 +183,21 @@ def _schema(keys):
     # Дополнительное «Название» может быть и в финансовой выгрузке с пропущенным полем.
     financial = [role for role in ("charges", "norms")
                  if len((REQUIRED[role] - {"id", "period", "unit"}).intersection(keys)) >= 2]
-    near_financial_schema = any(len(REQUIRED[r].difference(keys)) <= 1 for r in financial)
+    near_financial_schema = any(len(REQUIRED[r].difference(keys)) <= 2 for r in financial)
     if near_financial_schema and "stores" in roles:
         roles.remove("stores")
     return keys, roles, financial
+
+
+def _partial_role(keys, financial):
+    """Распознаёт почти полную схему, не принимая краткую сводку за вторую выгрузку."""
+    for role in financial:
+        if 0 < len(REQUIRED[role].difference(keys)) <= 2:
+            return role
+    fields = set(keys)
+    if {"account", "meter"}.issubset(fields) and len(REQUIRED["stores"] & fields) == 1:
+        return "stores"
+    return None
 
 
 def _table_rows(sheet, start=1):
@@ -204,7 +225,7 @@ def _table_rows(sheet, start=1):
             qualifier_row = bool(set(lower) - {""}) and all(not name or name in HEADER_QUALIFIERS for name in lower)
             if (joined or qualifier_row) and all(c.value is None or (isinstance(c.value, str) and c.data_type == "s") for c in next_row):
                 schema = _schema(combined)
-                if schema[1] or qualifier_row:
+                if schema[1] or qualifier_row or _partial_role(combined, schema[2]):
                     yield next_line, next_row, schema
                     current = next(iterator, None)
                     continue
@@ -243,62 +264,89 @@ def _read_cached_formulas(path, title, pending, content):
         cached.close()
 
 
+def _source_record(row, columns, path, title, line, pending):
+    record = {"line": line, "file": path.name, "sheet": title}
+    for key, col in columns.items():
+        cell = row[col] if col < len(row) else None
+        if cell is not None and cell.data_type == "f":
+            record[key] = None
+            pending.setdefault(line, []).append((record, key, col, cell.coordinate))
+            continue
+        try:
+            record[key] = _field_value(key, cell) if cell is not None else None
+        except ValueError as exc:
+            record[key] = None
+            record.setdefault("cell_issues", []).append(f"{cell.coordinate} ({ALIASES[key][0]}): {exc}")
+    return record
+
+
+def _sheet_label(sheet):
+    hidden = " (скрыт)" if sheet.sheet_state != "visible" else ""
+    return f"лист «{sheet.title}»{hidden}"
+
+
 def read_input(path, content=None):
-    """Может читать точные байты, для которых вызывающий код уже сохранил контрольную сумму."""
+    """Проверяет все листы, включая скрытые, и читает из одного неизменяемого снимка."""
     book = load_workbook(path if content is None else BytesIO(content),
                          read_only=True, data_only=False, keep_links=False)
-    found = []
-    best_hint = None
+    declared, records = set(), []
+    chosen = best_hint = None
     try:
         for sheet in book:
-            # Некоторые выгрузки указывают A1:A1 даже при наличии тысяч строк.
-            # Доверяем физическим строкам, а не сохранённым метаданным размера листа.
+            # В некоторых штатных выгрузках dimension содержит A1:A1 при тысячах физических строк.
             sheet.reset_dimensions()
-            for position, _, (keys, matches, financial) in _table_rows(sheet):
-                for role in financial or REQUIRED:
-                    required = REQUIRED[role]
-                    present = required.intersection(keys)
-                    rank = len(present) / len(required), len(present)
-                    if len(present) >= 2 and (best_hint is None or rank > best_hint[0]):
-                        best_hint = rank, role, sorted(required - present)
-                if matches:
-                    found.extend((sheet.title, position, role, keys) for role in matches)
-                    break
-        if len(found) != 1:
-            detail = ""
-            if found:
-                detail = " Источники: " + ", ".join(f"«{name}», строка {line} ({ROLES[role]})" for name, line, role, _ in found) + "."
-            elif best_hint:
-                _, role, missing = best_hint
-                detail = f" Для роли «{ROLES[role]}» нужны поля: " + ", ".join(ALIASES[k][0] for k in missing) + "."
-            raise ValueError(f"{path.name}: найдено таблиц с подходящей схемой: {len(found)}." + detail)
-        sheet, header, role, keys = found[0]
-        columns = _columns(role, keys, f"{path.name}, {sheet}, строка {header}")
-        records, pending = [], {}
-        for line, row, (other_keys, other_roles, _) in _table_rows(book[sheet], header + 1):
-            # При повторе шапки на новой печатной странице сохраняем физический номер строки.
-            if other_roles:
-                if other_roles != [role]:
-                    raise ValueError(f"{path.name}, {sheet}, строка {line}: в одном листе найдены таблицы разных ролей.")
-                columns = _columns(role, other_keys, f"{path.name}, {sheet}, строка {line}")
-                continue
-            if not any(i < len(row) and row[i].value is not None and label(row[i].value) for i in columns.values()):
-                continue
-            record = {"line": line, "file": path.name, "sheet": sheet}
-            for key, col in columns.items():
-                cell = row[col] if col < len(row) else None
-                if cell is not None and cell.data_type == "f":
-                    record[key] = None
-                    pending.setdefault(line, []).append((record, key, col, cell.coordinate))
+            role, columns, missing, pending = None, {}, [], {}
+            for line, row, (keys, matches, financial) in _table_rows(sheet):
+                if len(matches) > 1:
+                    raise ValueError(f"{path.name}, {_sheet_label(sheet)}, строка {line}: заголовки одновременно "
+                                     f"задают несколько ролей ({', '.join(ROLES[r] for r in matches)}). "
+                                     "Оставьте в файле данные одной роли.")
+                if not matches and not role:
+                    for hint_role in financial or REQUIRED:
+                        required = REQUIRED[hint_role]
+                        present = required.intersection(keys)
+                        rank = len(present) / len(required), len(present)
+                        if len(present) >= 2 and (best_hint is None or rank > best_hint[0]):
+                            best_hint = rank, hint_role, sorted(required - present)
+                next_role = matches[0] if matches else _partial_role(keys, financial)
+                if next_role:
+                    role, header = next_role, line
+                    missing = sorted(REQUIRED[role].difference(keys))
+                    if missing:
+                        # Роль похожа на входную таблицу, но её значения нельзя читать по старым позициям.
+                        columns = {key: i for i, key in enumerate(keys) if key}
+                    else:
+                        declared.add(role)
+                        columns = _columns(role, keys, f"{path.name}, {sheet.title}, строка {line}")
                     continue
-                try:
-                    record[key] = _field_value(key, cell) if cell is not None else None
-                except ValueError as exc:
-                    record[key] = None
-                    record.setdefault("cell_issues", []).append(f"{cell.coordinate} ({ALIASES[key][0]}): {exc}")
-            records.append(record)
-        if pending:
-            _read_cached_formulas(path, sheet, pending, content)
-        return role, records
+                if not columns or not any(i < len(row) and label(row[i].value) for i in columns.values()):
+                    continue
+                if missing:
+                    fields = ", ".join(ALIASES[key][0] for key in missing)
+                    raise ValueError(f"{path.name}, {_sheet_label(sheet)}, шапка в строке {header}: "
+                                     f"для роли «{ROLES[role]}» отсутствуют поля: {fields}. "
+                                     f"Под шапкой есть данные (строка {line}). Восстановите обязательные заголовки.")
+                if chosen is None:
+                    chosen = sheet.title, role, header
+                elif chosen[:2] != (sheet.title, role):
+                    first_sheet, first_role, first_header = chosen
+                    raise ValueError(f"{path.name}: заполнены несколько таблиц: {_sheet_label(book[first_sheet])}, "
+                                     f"шапка {first_header} ({ROLES[first_role]}), и {_sheet_label(sheet)}, "
+                                     f"шапка {header} ({ROLES[role]}). Оставьте одну актуальную таблицу "
+                                     "или объедините части одной выгрузки с общей шапкой.")
+                records.append(_source_record(row, columns, path, sheet.title, line, pending))
+            if pending:
+                _read_cached_formulas(path, sheet.title, pending, content)
+        if chosen:
+            return chosen[1], records
+        if len(declared) == 1:
+            return declared.pop(), []
+        if declared:
+            raise ValueError(f"{path.name}: есть только пустые шаблоны нескольких ролей. Приложите выгрузку с данными.")
+        detail = ""
+        if best_hint:
+            _, role, missing = best_hint
+            detail = f" Для роли «{ROLES[role]}» нужны поля: " + ", ".join(ALIASES[k][0] for k in missing) + "."
+        raise ValueError(f"{path.name}: не найдена таблица с подходящей схемой." + detail)
     finally:
         book.close()

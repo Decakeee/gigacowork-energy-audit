@@ -21,7 +21,7 @@ from verify import ROOT, verify
 
 sys.path.insert(0, str(ROOT / "skill/scripts"))
 from reconcile import run
-from response import facts, chat_reply
+from response import facts, chat_reply, factual_reply
 
 
 def post(host, path, headers, body, context):
@@ -50,8 +50,13 @@ def token(credentials, context):
     return response["access_token"]
 
 
+def model_brief(summary):
+    observed = facts(summary)
+    return {"counts": observed["counts"], "reasons": observed["reasons"]}
+
+
 def explain(summary, instructions, access, context, correction=""):
-    brief = facts(summary)
+    brief = model_brief(summary)
     message = (
         "В этом режиме Python уже проверил факты и сам добавит их в итоговый ответ. "
         "Твоя задача — выбрать следующие действия сотрудника для двух разделов. "
@@ -98,6 +103,7 @@ def series(folder, credentials, context, dataset=ROOT/"fixtures", skill=None, pa
         started = time.perf_counter()
         evidence = {"provider": "GigaChat API", "started_utc": datetime.now(timezone.utc).isoformat(),
                     "event": {"text": "", "attachments": [p.name for p in inputs]}}
+        summary = None
         try:
             if skill:
                 evidence["agent_zip_sha256"] = package_digest
@@ -107,6 +113,7 @@ def series(folder, credentials, context, dataset=ROOT/"fixtures", skill=None, pa
                 summary = run(inputs, destination)
             summary["file"] = "Сверка.xlsx"
             evidence["tool_output"] = summary
+            evidence["model_input"] = model_brief(summary)
             access = token(credentials, context)
             attempts = evidence["attempts"] = []
             correction = ""
@@ -131,8 +138,14 @@ def series(folder, credentials, context, dataset=ROOT/"fixtures", skill=None, pa
                     break
         except (RuntimeError, ValueError, OSError, HTTPException, IndexError, KeyError, TypeError) as exc:
             # Сохраняем фактический ответ при ошибке формата, без заголовков авторизации.
+            if summary is not None:
+                evidence["reply_source"] = "facts_only"
+                evidence["reply"] = (packaged_command(skill/"scripts/response.py",
+                    [destination/"Сверка.json", "--facts-only"]).strip() if skill else factual_reply(summary))
+                (destination/"Ответ.txt").write_text(evidence["reply"], encoding="utf-8")
             save(destination / "failure.json", dict(evidence, error=str(exc), seconds=round(time.perf_counter()-started, 3)))
             raise
+        evidence["reply_source"] = "model"
         evidence["seconds"] = round(time.perf_counter() - started, 3)
         save(destination / "run.json", evidence)
         print(f"Прогон {i}: {evidence['seconds']} с. {summary['summary']}", flush=True)

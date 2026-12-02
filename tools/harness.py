@@ -35,7 +35,7 @@ def model_brief(summary):
     return {key: summary["facts"][key] for key in ("counts", "reasons")}
 
 
-def choose_actions(workdir, model, brief):
+def choose_actions(workdir, model, brief, timeout=45):
     cli = shutil.which("codex")
     if not cli:
         raise RuntimeError("Установите и авторизуйте Codex CLI.")
@@ -52,9 +52,9 @@ def choose_actions(workdir, model, brief):
     env.pop("GIGACHAT_CREDENTIALS", None)
     try:
         proc = subprocess.run(call, cwd=workdir, input=json.dumps(brief, ensure_ascii=False),
-                              capture_output=True, encoding="utf-8", errors="replace", timeout=120, env=env)
+                              capture_output=True, encoding="utf-8", errors="replace", timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("Codex CLI не ответил за 120 секунд.") from exc
+        raise TimeoutError("Истекло время ожидания рекомендации Codex CLI.") from exc
     if proc.returncode:
         raise RuntimeError(f"Codex CLI завершился с кодом {proc.returncode}; проверьте авторизацию и доступность модели.")
     events = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
@@ -104,11 +104,24 @@ def execute(root, destination, model, package, dataset):
     calculated = subprocess.run(command, env=env, check=True, capture_output=True, encoding="utf-8")
     summary = json.loads(calculated.stdout)
     brief = model_brief(summary)
-    choices = choose_actions(root / "model", model, brief)
-    draft = out / "actions.json"
-    draft.write_text(json.dumps(choices), encoding="utf-8")
-    rendered = subprocess.run([sys.executable, str(skill / "scripts/response.py"), str(out / "Сверка.json"),
-                               str(draft)], env=env, check=True, capture_output=True, encoding="utf-8")
+    destination.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(out / "Сверка.xlsx", destination / "Сверка.xlsx")
+    # Оставляем время на выдачу уже рассчитанной книги и проверку текста.
+    remaining = min(45, 55 - (time.perf_counter() - started))
+    choices, model_error = None, None
+    response = [sys.executable, str(skill / "scripts/response.py"), str(out / "Сверка.json")]
+    try:
+        if remaining <= 0:
+            raise TimeoutError("После расчёта не осталось времени на запрос к модели.")
+        choices = choose_actions(root / "model", model, brief, timeout=remaining)
+    except (OSError, RuntimeError, ValueError, KeyError) as error:
+        model_error = str(error)
+        response.append("--facts-only")
+    else:
+        draft = out / "actions.json"
+        draft.write_text(json.dumps(choices), encoding="utf-8")
+        response.append(str(draft))
+    rendered = subprocess.run(response, env=env, check=True, capture_output=True, encoding="utf-8")
     reply = rendered.stdout.strip()
     seconds = round(time.perf_counter() - started, 3)
     problems = reply_errors(reply, content(dataset / "Эталон.xlsx"), strict_template=True)
@@ -118,29 +131,31 @@ def execute(root, destination, model, package, dataset):
     evidence = {"provider": "Codex CLI", "model": model, "started_utc": started_utc, "seconds": seconds,
                 "agent_zip_sha256": digest, "event": event, "model_input": brief, "actions": choices,
                 "reply": reply, "tool_output": summary}
-    destination.mkdir(parents=True, exist_ok=False)
-    shutil.copyfile(out / "Сверка.xlsx", destination / "Сверка.xlsx")
+    evidence["reply_source"] = "facts_only" if model_error is not None else "model"
+    if model_error is not None:
+        evidence["model_error"] = model_error
     (destination / "run.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{destination.name}: {seconds:.3f} с", flush=True)
 
 
 def compact_evidence(folder, target, dataset):
-    """Сохраняет компактный протокол фактической серии после успешной проверки."""
+    """Сохраняет измерения всех завершённых запусков, включая отказы модели."""
     metrics = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
-    if not metrics["passed"] or not metrics["consistent"] or len(metrics["runs"]) != 3:
-        raise ValueError("Для публикации нужны три успешных воспроизводимых прогона.")
+    if len(metrics["runs"]) != 3:
+        raise ValueError("Для протокола нужны измерения трёх запусков.")
     records = []
     for metric in metrics["runs"]:
         log = json.loads((folder / f"run-{metric['run']}/run.json").read_text(encoding="utf-8"))
         records.append({"run": metric["run"], "started_utc": log["started_utc"], "seconds": log["seconds"],
-                        "actions": log["actions"], "exact": metric["exact"], "total": metric["total"],
+                        "actions": log["actions"], "reply_source": log["reply_source"],
+                        "model_error": log.get("model_error"), "exact": metric["exact"], "total": metric["total"],
                         "accuracy": metric["accuracy"], "invented": metric["invented"],
                         "workbook_content_sha256": metric["sha256"],
                         "reply_sha256": hashlib.sha256(log["reply"].encode("utf-8")).hexdigest(),
                         "observation_errors": metric["observation_errors"]})
     result = {"provider": log["provider"], "model": log["model"], "dataset": dataset.name,
               "agent_zip_sha256": log["agent_zip_sha256"], "event": log["event"],
-              "model_input": log["model_input"], "passed": True, "consistent": True,
+              "model_input": log["model_input"], "passed": metrics["passed"], "consistent": metrics["consistent"],
               "content_hash_version": metrics["runs"][0]["hash_version"], "runs": records,
               "last_reply": log["reply"]}
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -152,7 +167,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=ROOT / "build/harness")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--dataset", type=Path, default=ROOT / "fixtures")
-    parser.add_argument("--evidence", type=Path, help="записать компактный протокол успешной серии")
+    parser.add_argument("--evidence", type=Path, help="записать компактный протокол фактической серии")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--package", type=Path, default=ROOT / "submission/01-agent.zip")
     mode.add_argument("--sources", action="store_true", help="выполнять текущие исходники вместо архива")
@@ -162,6 +177,6 @@ if __name__ == "__main__":
             execute(Path(temp), args.out / f"run-{i}", args.model,
                     None if args.sources else args.package, args.dataset.resolve())
     passed = verify(args.out, True, args.out / "metrics.json", args.dataset)
-    if passed and args.evidence:
+    if args.evidence:
         compact_evidence(args.out, args.evidence, args.dataset)
     sys.exit(0 if passed else 1)

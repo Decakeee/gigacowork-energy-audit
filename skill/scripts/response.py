@@ -87,17 +87,27 @@ def chat_reply(raw, summary):
     for role, value in advice.items():
         if value.strip() not in ACTIONS[role] and not (role == "deviations" and value.strip() in by_document):
             raise ValueError("Выберите дословно подходящее действие из разрешённых для " + role + ".")
+    return render(summary, expected, advice)
+
+
+def factual_reply(summary):
+    """Возвращает только вывод сверки, если модель не смогла выбрать действия."""
+    return render(summary, facts(summary), {"deviations": "", "exceptions": ""}, fallback=True)
+
+
+def render(summary, expected, advice, fallback=False):
     items = [f"{s} — {n}" for s,n in expected["reasons"].items()]
     hints = []
     if expected["counts"]["exceeded"]:
         hints.append(" ".join(filter(None, ["Отклонения.", summary.get("example_over"), advice["deviations"].strip()])))
     if expected["counts"]["exceptions"] or expected["counts"]["questions"]:
         cases = summary.get("examples_registry", [])
-        hints.append(" ".join(["Реестр исключений.", *cases, advice["exceptions"].strip()]))
+        hints.append(" ".join(filter(None, ["Реестр исключений.", *cases, advice["exceptions"].strip()])))
     alerts = summary.get("monthly_alerts", [])
     for group in sorted(alerts, key=lambda a: not a["over"])[:1]:
         hints.append(f"{group['store']}, {group['period']}. {group['note']}")
-    return "\n\n".join(filter(None, [summary["summary"], ", ".join(items), *hints,
+    status = "Сводка сформирована по расчёту. Рекомендации модели недоступны." if fallback else ""
+    return "\n\n".join(filter(None, [summary["summary"], status, ", ".join(items), *hints,
                                     "Черновик уведомления. " + summary["notification"],
                                     "[Сверка.xlsx](Сверка.xlsx)"]))
 
@@ -108,10 +118,12 @@ if __name__ == "__main__":
         sys.exit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, help="Сохранённый JSON расчёта")
-    parser.add_argument("draft", type=Path, help="Черновик ответа модели в JSON")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("draft", nargs="?", type=Path, help="Черновик ответа модели в JSON")
+    mode.add_argument("--facts-only", action="store_true", help="Выдать готовые итоги при недоступности модели")
     args = parser.parse_args()
     try:
         summary = json.loads(args.summary.read_text(encoding="utf-8-sig"))
-        print(chat_reply(args.draft.read_text(encoding="utf-8-sig"), summary))
+        print(factual_reply(summary) if args.facts_only else chat_reply(args.draft.read_text(encoding="utf-8-sig"), summary))
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"Проверка ответа: {error}")
