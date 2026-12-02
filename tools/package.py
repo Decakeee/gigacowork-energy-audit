@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ["SKILL.md", "scripts/inputs.py", "scripts/rules.py", "scripts/report.py",
+SKILL = ["SKILL.md", "scripts/inputs.py", "scripts/rules.py", "scripts/report.py", "scripts/provenance.py",
          "scripts/reconcile.py", "scripts/response.py", "references/thresholds.json"]
 
 

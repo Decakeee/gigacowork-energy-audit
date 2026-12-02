@@ -46,6 +46,11 @@ def document_key(value):
     return " ".join(unicodedata.normalize("NFC", label(value)).lower().split())
 
 
+def identity_key(value):
+    """Лицевой счёт и заводской номер сохраняют внутренние пробелы, разделители и нули."""
+    return unicodedata.normalize("NFC", label(value)).lower()
+
+
 def comparable(value, parse):
     """Само значение при удачном разборе, иначе исходное написание для проверки копий."""
     parsed = parse(value)
@@ -60,8 +65,8 @@ def different_fields(first, repeat):
     """Фиксирует расхождения в полях, влияющих на решение по повторному документу."""
     fields = (("qty", "потребление", number), ("net", "сумма без НДС", number),
               ("unit", "единица измерения", unit_key), ("start", "начало периода", day),
-              ("end", "конец периода", day), ("account", "лицевой счёт", document_key),
-              ("meter", "счётчик", document_key))
+              ("end", "конец периода", day), ("account", "лицевой счёт", identity_key),
+              ("meter", "счётчик", identity_key))
     return [title for field, title, parse in fields
             if comparable(first.get(field), parse) != comparable(repeat.get(field), parse)]
 
@@ -123,10 +128,30 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
     def result(rule, status, reason, action=""):
         return values + [status, reason], rule, action
 
+    # Правило 1 определяет статус неполной строки. Однако четыре поля ключа
+    # могут быть известны: такой документ уже встречался, даже без потребления.
+    doc, kind = document_key(row["doc"]), words(row["type"])
+    first, differences = None, []
+    if store and period and len(known_ids) == 1 and doc and kind:
+        key = store, period, doc, kind
+        first = seen.get(key)
+        if first is None:
+            seen[key] = row
+        else:
+            differences = different_fields(first, row)
+            if trace is not None:
+                trace["duplicate_of"] = first
+                if differences:
+                    trace["conflicting_duplicate"] = first
+
     for valid, field, raw_value in [(store, "ID магазина", row["id"]), (period, "период", row["period"]),
                                     (qty is not None, "потребление", row["qty"])]:
         if not valid:
             reason = ("Некорректное поле: " if label(raw_value) else "Нет поля: ") + field
+            if differences:
+                reason += f". Совпадает ключ исходной строки {first['line']}. Различаются поля: " + ", ".join(differences)
+                return result(1, QUERY, reason,
+                              "Сопоставить обе строки с первичным документом и уточнить верные значения.")
             return result(1, QUERY, reason, "Проверить исходную выгрузку.")
     if len(known_ids) != 1:
         if trace is not None and known_ids:
@@ -136,21 +161,14 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
     if trace is not None:
         trace["store"] = known_ids[0]
 
-    doc, kind = document_key(row["doc"]), words(row["type"])
     if not doc or not kind:
         return result(3, QUERY, "Нет номера документа или типа начисления", "Уточнить реквизиты документа.")
-    key = store, period, doc, kind
-    if key in seen:
-        first = seen[key]
+    if first is not None:
         reason = f"Дубль исходной строки {first['line']}"
-        differences = different_fields(first, row)
         if differences:
-            if trace is not None:
-                trace["conflicting_duplicate"] = first
             return result(3, DUP, reason + ". Различаются поля: " + ", ".join(differences),
                           "Сопоставить обе строки с первичным документом и уточнить верные значения.")
         return result(3, DUP, reason, "Проверить повтор документа.")
-    seen[key] = row
     if kind == "перерасчет":
         return result(4, RECALC, "Корректировка ранее начисленного периода", "Сверить с исходным документом.")
     if kind != "основное":
@@ -166,8 +184,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
     # Номер счёта и заводской номер сохраняют ведущие нули и разделители.
     issues = []
     for key, title in (("account", "лицевой счёт"), ("meter", "счётчик")):
-        actual = label(row.get(key)).casefold()
-        expected = label(known_ids[0].get(key)).casefold()
+        actual = identity_key(row.get(key))
+        expected = identity_key(known_ids[0].get(key))
         if not actual and not expected:
             issues.append(title + " отсутствует в начислении и справочнике")
         elif not actual or not expected:

@@ -12,6 +12,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 from inputs import day, excel_range, label
+from provenance import embed
 from rules import DUP, NORMAL, OVER, QUERY, decide, exact_sum, exceeds, indexes, plain
 
 DETAIL = ["ID магазина", "Период", "Потребление, кВт·ч", "Начислено без НДС, руб.",
@@ -69,10 +70,10 @@ def monthly_checks(decisions, thresholds):
         store, period = result[:2]
         if not store or not period:
             continue
-        if result[-2] == DUP:
-            if isinstance(details[-1], dict) and "conflicting_duplicate" in details[-1]:
-                conflicts[store, period] += 1
-        else:
+        trace = details[-1] if isinstance(details[-1], dict) else {}
+        if "conflicting_duplicate" in trace:
+            conflicts[store, period] += 1
+        if result[-2] != DUP and "duplicate_of" not in trace:
             groups.setdefault((store, period), []).append(result)
     notes, alerts = {}, []
     for (store, period), rows in groups.items():
@@ -123,7 +124,7 @@ def source_note(source, trace):
                 lines.append("Сохранённые в Excel результаты формул: " + ", ".join(record["cached_cells"]) + ".")
 
     include("Начисление", source)
-    include("Первая копия начисления", trace.get("conflicting_duplicate"))
+    include("Первая копия начисления", trace.get("duplicate_of"))
     include("Магазин", trace.get("store"))
     norm = trace.get("norm")
     include("Норматив", norm)
@@ -148,8 +149,10 @@ def link_to_row(cell, sheet_name, row):
     cell.hyperlink = Hyperlink(ref=cell.coordinate, location=f"'{sheet_name}'!A{row}")
 
 
-def create_report(inputs, target, thresholds):
+def create_report(inputs, target, thresholds, manifest=None):
     book = Workbook()
+    if manifest is not None:
+        embed(book, manifest)
     book.remove(book.active)
     detail = sheet(book, "Отклонения", DETAIL, [17, 14, 21, 22, 18, 19, 17, 20, 19, 19, 19, 30, 66])
     exc = sheet(book, "Реестр исключений", EXCEPTIONS, [16, 18, 14, 20, 30, 45, 54])

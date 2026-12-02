@@ -57,7 +57,9 @@ def reply_errors(reply, sheets, strict_template=True):
         errors.append("Количество строк для ручной проверки расходится с реестром.")
     months = {(r[0], r[1]): r[-1] for r in sheets["Отклонения"][1:] if "Месяц: сверено" in str(r[-1])}
     conflicts = {(r[1], r[2]) for r in sheets["Реестр исключений"][1:]
-                 if r[4] == "Исключение: дубль" and ". Различаются поля:" in r[5]}
+                 if ". Различаются поля:" in r[5] and
+                 (r[4] == "Исключение: дубль" or
+                  (r[4] == "Требуется уточнение" and ". Совпадает ключ исходной строки " in r[5]))}
     ordered = list(dict.fromkeys((r[2], r[3]) for r in sheets["Журнал решений"][1:]
                                  if (r[2], r[3]) in conflicts))
     count_text = re.findall(r"Месяцев с конфликтующими копиями:\s*(\d+)\b(?![.,]\d)", text, re.I)

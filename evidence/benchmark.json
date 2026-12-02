@@ -1,12 +1,12 @@
 {
-  "measured_at_utc": "2026-12-02T14:01:43+00:00",
-  "engine_sha256": "1da09ba151e6ba6c2ecdc45bdfc2e5049c28c146be94499846e19caea236ee7b",
+  "measured_at_utc": "2026-12-02T14:31:48+00:00",
+  "engine_sha256": "88e020e118214254b3ccb3cb66dbaa0a432cb346edea852a44f675b127f5d05e",
   "environment": {
     "os": "Windows",
     "os_version": "10.0.26300",
     "architecture": "AMD64",
     "logical_cpu": 16,
-    "python": "3.12.14",
+    "python": "3.14.7",
     "openpyxl": "3.1.5"
   },
   "method": "Три отдельных процесса CLI на размер. Включены запуск Python, чтение трёх XLSX, расчёт, запись XLSX и вывод JSON. Подготовка данных и повторное чтение результата исключены из времени. Кеш ОС не очищался. Модель и GigaCowork в замер не входят.",
@@ -14,12 +14,12 @@
     {
       "rows": 100,
       "seconds": [
-        0.647,
-        0.616,
-        0.632
+        0.725,
+        0.753,
+        0.67
       ],
-      "median_seconds": 0.632,
-      "max_seconds": 0.647,
+      "median_seconds": 0.725,
+      "max_seconds": 0.753,
       "verified": {
         "statuses": {
           "В норме": 50,
@@ -37,12 +37,12 @@
     {
       "rows": 1000,
       "seconds": [
-        1.729,
-        1.663,
-        1.724
+        1.772,
+        1.737,
+        1.732
       ],
-      "median_seconds": 1.724,
-      "max_seconds": 1.729,
+      "median_seconds": 1.737,
+      "max_seconds": 1.772,
       "verified": {
         "statuses": {
           "В норме": 500,
@@ -60,12 +60,12 @@
     {
       "rows": 5000,
       "seconds": [
-        6.476,
-        6.368,
-        6.505
+        6.749,
+        6.889,
+        7.054
       ],
-      "median_seconds": 6.476,
-      "max_seconds": 6.505,
+      "median_seconds": 6.889,
+      "max_seconds": 7.054,
       "verified": {
         "statuses": {
           "В норме": 2500,

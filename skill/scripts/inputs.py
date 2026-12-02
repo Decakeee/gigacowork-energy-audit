@@ -3,6 +3,7 @@ import re
 import unicodedata
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 from math import isfinite
 
 from openpyxl import load_workbook
@@ -55,12 +56,25 @@ def number(value):
         return None
 
 
+MONTH_NAMES = {
+    name: i for i, forms in enumerate((
+        "январь января янв", "февраль февраля фев", "март марта мар", "апрель апреля апр",
+        "май мая", "июнь июня июн", "июль июля июл", "август августа авг",
+        "сентябрь сентября сен сент", "октябрь октября окт", "ноябрь ноября ноя",
+        "декабрь декабря дек",
+    ), 1) for name in forms.split()
+}
+
+
 def day(value, month=False):
     if isinstance(value, datetime):
         value = value.date()
     if not isinstance(value, date):
         formats = ["%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"]
         if month:
+            written = re.fullmatch(r"([а-я]+)\.?\s+([0-9]{4})(?:\s+г(?:ода|\.)?)?", words(value))
+            if written and written[1] in MONTH_NAMES and int(written[2]):
+                return date(int(written[2]), MONTH_NAMES[written[1]], 1)
             formats += ["%Y-%m", "%m.%Y", "%m/%Y"]
         for fmt in formats:
             try:
@@ -75,17 +89,19 @@ def day(value, month=False):
 
 # Роль определяют смысловые заголовки. Остальные колонки допустимы в любом порядке.
 ALIASES = {
-    "id": ["ID магазина", "ИД магазина", "ID ТТ", "Код магазина"],
-    "period": ["Период (месяц)", "Период", "Месяц"],
-    "start": ["Начало периода", "Дата начала периода"],
-    "end": ["Конец периода", "Дата окончания периода"],
-    "doc": ["Номер документа", "№ документа"],
+    "id": ["ID магазина", "ИД магазина", "ID ТТ", "Код магазина", "Код ТТ", "Код торговой точки"],
+    "period": ["Период (месяц)", "Период", "Месяц", "Расчётный месяц", "Расчётный период"],
+    "start": ["Начало периода", "Дата начала периода", "Дата нач."],
+    "end": ["Конец периода", "Дата окончания периода", "Дата кон."],
+    "doc": ["Номер документа", "№ документа", "Номер док."],
     "type": ["Тип начисления", "Тип начисления (основное, перерасчёт)"],
-    "qty": ["Потребление", "Объем потребления", "Потребление, кВт·ч"],
+    "qty": ["Потребление", "Объем потребления", "Потребление, кВт·ч", "Объём потребления, кВт·ч"],
     "unit": ["Единица измерения", "Ед. изм.", "Ед. измерения"],
-    "net": ["Сумма без НДС", "Сумма без НДС, руб.", "Начислено без НДС, руб."],
+    "net": ["Сумма без НДС", "Сумма без НДС, руб.", "Начислено без НДС, руб.",
+            "Начислено без НДС", "Сумма, руб. без НДС"],
     "norm_qty": ["Норматив потребления", "Норматив потребления (кВт·ч)", "Норматив, кВт·ч"],
-    "norm_net": ["Норматив суммы (руб. без НДС)", "Норматив суммы", "Норматив суммы без НДС", "Норматив, руб."],
+    "norm_net": ["Норматив суммы (руб. без НДС)", "Норматив суммы", "Норматив суммы без НДС",
+                 "Норматив, руб.", "Норматив суммы, руб."],
     "version": ["Версия", "Версия норматива"],
     "since": ["Действует с", "Дата начала действия"],
     "name": ["Название", "Название магазина", "Наименование магазина"],
@@ -98,7 +114,18 @@ REQUIRED = {
     "stores": {"id", "name"},
 }
 ROLES = {"charges": "начисления", "norms": "нормативы", "stores": "справочник магазинов"}
-HEADERS = {words(alias): key for key, aliases in ALIASES.items() for alias in aliases}
+def _header_name(value):
+    """Нормализует оформление, не удаляя смысловые слова, единицы и знак процента."""
+    if not isinstance(value, str):
+        return ""
+    text = re.sub(r"\bквт\s*[·⋅*•]?\s*ч\b", "квтч", words(value))
+    return " ".join(re.sub(r"[.,_()\[\]]+", " ", text).split())
+
+
+HEADERS = {_header_name(alias): key for key, aliases in ALIASES.items() for alias in aliases}
+HEADER_PREFIXES = {name[:position] for name in HEADERS for position, char in enumerate(name) if char == " "}
+HEADER_QUALIFIERS = {"квт", "квтч", "руб", "рублей", "руб без ндс", "руб с ндс",
+                     "без ндс", "с ндс", "ндс", "включая ндс", "%"}
 
 
 CODE_FIELDS = {"id", "account", "meter", "doc", "version"}
@@ -141,8 +168,7 @@ def _field_value(key, cell):
     return value
 
 
-def _schema(row):
-    keys = [HEADERS.get(words(cell.value)) for cell in row]
+def _schema(keys):
     roles = [role for role, required in REQUIRED.items() if required.issubset(keys)]
     # Дополнительное «Название» может быть и в финансовой выгрузке с пропущенным полем.
     financial = [role for role in ("charges", "norms")
@@ -151,6 +177,39 @@ def _schema(row):
     if near_financial_schema and "stores" in roles:
         roles.remove("stores")
     return keys, roles, financial
+
+
+def _table_rows(sheet, start=1):
+    """Возвращает физические строки. У составной шапки номер относится к нижней строке."""
+    iterator = iter(enumerate(sheet.iter_rows(min_row=start), start))
+    current = next(iterator, None)
+    while current is not None:
+        line, row = current
+        following = next(iterator, None)
+        upper = [_header_name(cell.value) for cell in row]
+        keys = [HEADERS.get(text) for text in upper]
+        if following and (any(keys) or any(text in HEADER_PREFIXES for text in upper)):
+            next_line, next_row = following
+            lower = [_header_name(cell.value) for cell in next_row]
+            combined = []
+            joined = False
+            for col in range(max(len(row), len(next_row))):
+                top = upper[col] if col < len(row) else ""
+                bottom = lower[col] if col < len(next_row) else ""
+                # Не переносим общий заголовок вправо в соседние колонки по догадке.
+                name = " ".join(filter(None, (top, bottom)))
+                key = HEADERS.get(name)
+                combined.append(key)
+                joined |= bool(top and bottom and key)
+            qualifier_row = bool(set(lower) - {""}) and all(not name or name in HEADER_QUALIFIERS for name in lower)
+            if (joined or qualifier_row) and all(c.value is None or (isinstance(c.value, str) and c.data_type == "s") for c in next_row):
+                schema = _schema(combined)
+                if schema[1] or qualifier_row:
+                    yield next_line, next_row, schema
+                    current = next(iterator, None)
+                    continue
+        yield line, row, _schema(keys)
+        current = following
 
 
 def _columns(role, keys, location):
@@ -163,9 +222,10 @@ def _columns(role, keys, location):
     return columns
 
 
-def _read_cached_formulas(path, title, pending):
+def _read_cached_formulas(path, title, pending, content):
     """Читает сохранённые результаты формул только при их наличии в значимых полях."""
-    cached = load_workbook(path, read_only=True, data_only=True, keep_links=False)
+    cached = load_workbook(path if content is None else BytesIO(content),
+                           read_only=True, data_only=True, keep_links=False)
     try:
         page = cached[title]
         page.reset_dimensions()
@@ -183,8 +243,10 @@ def _read_cached_formulas(path, title, pending):
         cached.close()
 
 
-def read_input(path):
-    book = load_workbook(path, read_only=True, data_only=False, keep_links=False)
+def read_input(path, content=None):
+    """Может читать точные байты, для которых вызывающий код уже сохранил контрольную сумму."""
+    book = load_workbook(path if content is None else BytesIO(content),
+                         read_only=True, data_only=False, keep_links=False)
     found = []
     best_hint = None
     try:
@@ -192,8 +254,7 @@ def read_input(path):
             # Некоторые выгрузки указывают A1:A1 даже при наличии тысяч строк.
             # Доверяем физическим строкам, а не сохранённым метаданным размера листа.
             sheet.reset_dimensions()
-            for position, row in enumerate(sheet.iter_rows(), 1):
-                keys, matches, financial = _schema(row)
+            for position, _, (keys, matches, financial) in _table_rows(sheet):
                 for role in financial or REQUIRED:
                     required = REQUIRED[role]
                     present = required.intersection(keys)
@@ -214,15 +275,13 @@ def read_input(path):
         sheet, header, role, keys = found[0]
         columns = _columns(role, keys, f"{path.name}, {sheet}, строка {header}")
         records, pending = [], {}
-        for line, row in enumerate(book[sheet].iter_rows(min_row=header + 1), header + 1):
+        for line, row, (other_keys, other_roles, _) in _table_rows(book[sheet], header + 1):
             # При повторе шапки на новой печатной странице сохраняем физический номер строки.
-            if any(HEADERS.get(words(c.value)) == "id" for c in row):
-                other_keys, other_roles, _ = _schema(row)
-                if other_roles:
-                    if other_roles != [role]:
-                        raise ValueError(f"{path.name}, {sheet}, строка {line}: в одном листе найдены таблицы разных ролей.")
-                    columns = _columns(role, other_keys, f"{path.name}, {sheet}, строка {line}")
-                    continue
+            if other_roles:
+                if other_roles != [role]:
+                    raise ValueError(f"{path.name}, {sheet}, строка {line}: в одном листе найдены таблицы разных ролей.")
+                columns = _columns(role, other_keys, f"{path.name}, {sheet}, строка {line}")
+                continue
             if not any(i < len(row) and row[i].value is not None and label(row[i].value) for i in columns.values()):
                 continue
             record = {"line": line, "file": path.name, "sheet": sheet}
@@ -239,7 +298,7 @@ def read_input(path):
                     record.setdefault("cell_issues", []).append(f"{cell.coordinate} ({ALIASES[key][0]}): {exc}")
             records.append(record)
         if pending:
-            _read_cached_formulas(path, sheet, pending)
+            _read_cached_formulas(path, sheet, pending, content)
         return role, records
     finally:
         book.close()

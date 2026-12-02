@@ -6,6 +6,7 @@ from pathlib import Path
 
 from verify import ROOT, verify
 from gigachat_run import chat_reply
+from replay import replay
 
 DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц"}
 
@@ -14,7 +15,8 @@ def check(directory, package, output):
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     for name, folder in DATASETS.items():
         dataset = ROOT / "fixtures" / folder
-        filenames = sorted(p.name for p in (dataset / "Вход").glob("*.xlsx"))
+        inputs = sorted((dataset / "Вход").glob("*.xlsx"))
+        filenames = [p.name for p in inputs]
         for run in range(1, 4):
             path = directory / name / f"run-{run}" / "run.json"
             log = json.loads(path.read_text(encoding="utf-8"))
@@ -30,6 +32,9 @@ def check(directory, package, output):
             if log["attempts"][-1]["raw_reply"] != log["raw_reply"] or chat_reply(
                     log["raw_reply"], log["tool_output"]) != log["reply"]:
                 raise ValueError(f"{name}/{run}: видимый ответ не воспроизводится из черновика модели.")
+            rebuilt = replay(path.with_name("Сверка.xlsx"), inputs, None)
+            if not rebuilt["passed"]:
+                raise ValueError(f"{name}/{run}: сохранённая книга расходится с повторным расчётом: {rebuilt}")
         if not verify(directory/name, True, output/(name+".json"), dataset):
             raise ValueError(f"{name}: контрольная серия не прошла пороги.")
     print("Три набора, девять запусков. SHA-256 поставки " + digest)
