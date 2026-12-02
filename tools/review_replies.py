@@ -7,11 +7,13 @@ import re
 import sys
 
 from chat_audit import reply_errors
+from exact_reply import exact_body
 from verify import ROOT, content, score
 
 
 DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
 LINK = "[Сверка.xlsx](Сверка.xlsx)"
+CODEX_LOG = "evidence/codex/v1.6.0.json"
 
 
 def digest(blob):
@@ -77,7 +79,7 @@ def archived_replies(root, package_sha):
                 raise ValueError(f"{path.name}: журнал не относится к модельному прогону опубликованного архива.")
             yield log["provider"], group, i, log["started_utc"], log["reply"]
     # У каждого запуска есть собственный видимый текст и его отпечаток.
-    archive = read(root / "evidence/codex/v1.5.0.json")
+    archive = read(root / CODEX_LOG)
     if archive["agent_zip_sha256"] != package_sha or archive["provider"] != "Codex CLI":
         raise ValueError("Протокол Codex относится к другому архиву или стенду.")
     if [r["run"] for r in archive["runs"]] != [1, 2, 3]:
@@ -104,21 +106,28 @@ def review(root=ROOT):
         strict = provider == "GigaChat API"
         previous = reply_errors(reply, sheets, strict_template=strict)
         additional = example_errors(reply, sheets)
+        exact = exact_body(reply, sheets, "local")
         records.append({"provider": provider, "dataset": group, "run": number, "started_utc": started,
                         "reply_sha256": digest(reply.encode("utf-8")),
-                        "previous_errors": previous, "additional_errors": additional})
-        for key, changed in edited_replies(reply).items():
-            probe = probes.setdefault(key, {"total": 0, "caught_previous": 0, "caught_extended": 0})
+                        "previous_errors": previous, "additional_errors": additional, "exact_body": exact})
+        mutations = {**edited_replies(reply), "invented_conclusion": reply + "\n\nНачисление аннулировано.",
+                     "merged_paragraphs": reply.replace("\n\n", "\n", 1),
+                     "case_substitution": reply.replace("Проверено строк", "проверено строк", 1)}
+        for key, changed in mutations.items():
+            probe = probes.setdefault(key, {"total": 0, "caught_previous": 0, "caught_extended": 0, "caught_exact": 0})
             previous_caught = bool(reply_errors(changed, sheets, strict_template=strict))
             probe["total"] += 1
             probe["caught_previous"] += int(previous_caught)
             probe["caught_extended"] += int(key in example_errors(changed, sheets))
+            probe["caught_exact"] += int(not exact_body(changed, sheets, "local")["passed"])
     if len({r["started_utc"] for r in records}) != len(records):
         raise ValueError("Вместо разных исходных запусков указан один момент запуска.")
     return {"mode": "переоценка сохранённых ответов", "new_model_calls": 0, "agent_zip_sha256": sha,
             "original_runs": records, "controlled_edits": probes,
-            "passed": all(not r["previous_errors"] and not r["additional_errors"] for r in records)
-            and all(p["caught_extended"] == p["total"] for p in probes.values())}
+            "passed": all(not r["previous_errors"] and not r["additional_errors"] and r["exact_body"]["passed"]
+                          for r in records)
+            and all(p["caught_exact"] == p["total"] for p in probes.values())
+            and all(probes[k]["caught_extended"] == probes[k]["total"] for k in ("attachment", "deviation_example", "registry_example"))}
 
 
 if __name__ == "__main__":

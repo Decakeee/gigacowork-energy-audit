@@ -1,159 +1,285 @@
 {
   "mode": "переоценка сохранённых ответов",
   "new_model_calls": 0,
-  "agent_zip_sha256": "ed7e4a51e9d7e4960d5125352e3bf5dd53bac0b05a40bc883d8b4f72cf056c20",
+  "agent_zip_sha256": "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca",
   "original_runs": [
     {
       "provider": "GigaChat API",
       "dataset": "base",
       "run": 1,
-      "started_utc": "2026-12-02T16:16:15.864889+00:00",
-      "reply_sha256": "fa6ed4efef210934fa36ee84c1c2f1a99db3d6a4b820702b298bab7804793e7a",
+      "started_utc": "2026-12-02T16:42:03.926502+00:00",
+      "reply_sha256": "9ed939098dd0980fd43607a5eb2ed554d5f96fe3aafd21cac61db01fa10d2ead",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "base",
       "run": 2,
-      "started_utc": "2026-12-02T16:16:17.272392+00:00",
-      "reply_sha256": "fa6ed4efef210934fa36ee84c1c2f1a99db3d6a4b820702b298bab7804793e7a",
+      "started_utc": "2026-12-02T16:42:05.249013+00:00",
+      "reply_sha256": "9ed939098dd0980fd43607a5eb2ed554d5f96fe3aafd21cac61db01fa10d2ead",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "base",
       "run": 3,
-      "started_utc": "2026-12-02T16:16:18.580970+00:00",
+      "started_utc": "2026-12-02T16:42:06.388355+00:00",
       "reply_sha256": "fa6ed4efef210934fa36ee84c1c2f1a99db3d6a4b820702b298bab7804793e7a",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "stores",
       "run": 1,
-      "started_utc": "2026-12-02T16:16:20.188684+00:00",
+      "started_utc": "2026-12-02T16:42:07.881744+00:00",
       "reply_sha256": "2d59f35e353f5c16817895c45bb273a8fd66530db018826321a704ae68dab809",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "stores",
       "run": 2,
-      "started_utc": "2026-12-02T16:16:21.407063+00:00",
-      "reply_sha256": "5191a053bba6012bd3c2ca519aba1a40a313618e0a702df905dcaef110731f79",
+      "started_utc": "2026-12-02T16:42:08.944436+00:00",
+      "reply_sha256": "2d59f35e353f5c16817895c45bb273a8fd66530db018826321a704ae68dab809",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "stores",
       "run": 3,
-      "started_utc": "2026-12-02T16:16:22.577339+00:00",
+      "started_utc": "2026-12-02T16:42:10.059634+00:00",
       "reply_sha256": "5191a053bba6012bd3c2ca519aba1a40a313618e0a702df905dcaef110731f79",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "monthly",
       "run": 1,
-      "started_utc": "2026-12-02T16:16:24.001135+00:00",
+      "started_utc": "2026-12-02T16:42:11.557645+00:00",
       "reply_sha256": "eab75591cfc7db6aca4815b13e6bcc57b9a7c48d915bad88213eb3117b7cc25c",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "monthly",
       "run": 2,
-      "started_utc": "2026-12-02T16:16:25.254220+00:00",
-      "reply_sha256": "489af3fc15982bcf8e36e54c20a54df5b0df188a12dc187b7a34b6fc118d3933",
-      "previous_errors": [],
-      "additional_errors": []
-    },
-    {
-      "provider": "GigaChat API",
-      "dataset": "monthly",
-      "run": 3,
-      "started_utc": "2026-12-02T16:16:26.467899+00:00",
+      "started_utc": "2026-12-02T16:42:12.835797+00:00",
       "reply_sha256": "eab75591cfc7db6aca4815b13e6bcc57b9a7c48d915bad88213eb3117b7cc25c",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
+    },
+    {
+      "provider": "GigaChat API",
+      "dataset": "monthly",
+      "run": 3,
+      "started_utc": "2026-12-02T16:42:13.931551+00:00",
+      "reply_sha256": "eab75591cfc7db6aca4815b13e6bcc57b9a7c48d915bad88213eb3117b7cc25c",
+      "previous_errors": [],
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "winter",
       "run": 1,
-      "started_utc": "2026-12-02T16:16:27.891185+00:00",
+      "started_utc": "2026-12-02T16:42:15.138287+00:00",
       "reply_sha256": "0f349e40016b607192ba49dd3ac2a771469d3ddd455a9574aa00449b471b8405",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "winter",
       "run": 2,
-      "started_utc": "2026-12-02T16:16:29.108241+00:00",
+      "started_utc": "2026-12-02T16:42:16.227818+00:00",
       "reply_sha256": "0f349e40016b607192ba49dd3ac2a771469d3ddd455a9574aa00449b471b8405",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "GigaChat API",
       "dataset": "winter",
       "run": 3,
-      "started_utc": "2026-12-02T16:16:30.353278+00:00",
-      "reply_sha256": "0f349e40016b607192ba49dd3ac2a771469d3ddd455a9574aa00449b471b8405",
+      "started_utc": "2026-12-02T16:42:17.535838+00:00",
+      "reply_sha256": "3a13a5ba3fdae1c1da8a718ed8b134bfa03f186f4fc969de65709553833ecb70",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "Codex CLI",
       "dataset": "base",
       "run": 1,
-      "started_utc": "2026-12-02T16:15:45.325539+00:00",
+      "started_utc": "2026-12-02T16:41:49.129804+00:00",
       "reply_sha256": "9ed939098dd0980fd43607a5eb2ed554d5f96fe3aafd21cac61db01fa10d2ead",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "Codex CLI",
       "dataset": "base",
       "run": 2,
-      "started_utc": "2026-12-02T16:15:57.635688+00:00",
+      "started_utc": "2026-12-02T16:41:59.099760+00:00",
       "reply_sha256": "9ed939098dd0980fd43607a5eb2ed554d5f96fe3aafd21cac61db01fa10d2ead",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     },
     {
       "provider": "Codex CLI",
       "dataset": "base",
       "run": 3,
-      "started_utc": "2026-12-02T16:16:07.554485+00:00",
+      "started_utc": "2026-12-02T16:42:08.874572+00:00",
       "reply_sha256": "9ed939098dd0980fd43607a5eb2ed554d5f96fe3aafd21cac61db01fa10d2ead",
       "previous_errors": [],
-      "additional_errors": []
+      "additional_errors": [],
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_period/verify_source",
+        "closest_variant": "compare_period/verify_source",
+        "first_difference": null
+      }
     }
   ],
   "controlled_edits": {
     "attachment": {
       "total": 15,
       "caught_previous": 0,
-      "caught_extended": 15
+      "caught_extended": 15,
+      "caught_exact": 15
     },
     "deviation_example": {
       "total": 15,
       "caught_previous": 0,
-      "caught_extended": 15
+      "caught_extended": 15,
+      "caught_exact": 15
     },
     "registry_example": {
       "total": 15,
       "caught_previous": 0,
-      "caught_extended": 15
+      "caught_extended": 15,
+      "caught_exact": 15
+    },
+    "invented_conclusion": {
+      "total": 15,
+      "caught_previous": 0,
+      "caught_extended": 0,
+      "caught_exact": 15
+    },
+    "merged_paragraphs": {
+      "total": 15,
+      "caught_previous": 0,
+      "caught_extended": 0,
+      "caught_exact": 15
+    },
+    "case_substitution": {
+      "total": 15,
+      "caught_previous": 0,
+      "caught_extended": 0,
+      "caught_exact": 15
     }
   },
   "passed": true

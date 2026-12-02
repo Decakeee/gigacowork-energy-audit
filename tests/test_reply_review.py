@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from review_replies import archived_replies, digest, edited_replies, example_errors, read
+from review_replies import CODEX_LOG, archived_replies, digest, edited_replies, example_errors, read
 from verify import content
 
 
@@ -42,7 +42,7 @@ class ReplyReviewTests(unittest.TestCase):
                 new = root / path
                 new.parent.mkdir(parents=True, exist_ok=True)
                 new.write_bytes((ROOT / path).read_bytes())
-            source = Path("evidence/codex/v1.5.0.json")
+            source = Path(CODEX_LOG)
             logs = read(ROOT / source)
             logs["runs"][0]["reply_sha256"] = "0" * 64
             (root / source).parent.mkdir(parents=True)

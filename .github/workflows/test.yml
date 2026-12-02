@@ -40,7 +40,7 @@ jobs:
           python tools/document_metrics.py --check evidence/document-metrics.json --keep-dir build/document-controls
       - name: Сверить журналы реального GigaChat с текущим архивом и эталонами
         run: python tools/check_evidence.py
-      - name: Перепроверить скачанные книги и ответы из интерфейса GigaCowork
+      - name: Сверить книги, сообщения и выдачу GigaCowork с зафиксированным планом из 13 задач
         if: matrix.python == '3.12'
         run: python tools/check_downloads.py
       - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов

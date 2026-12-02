@@ -13,6 +13,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 from chat_audit import expected_chat, reply_errors
+from exact_reply import exact_body
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = ROOT/"fixtures/Эталон.xlsx"
@@ -152,6 +153,9 @@ def verify(folder, harness, output, dataset=GOLD.parent):
                 observation_errors.append("Журнал не подтверждает запуск с пустым текстом и тремя исходными вложениями.")
             observation_errors.extend(reply_errors(log.get("reply"), reference_sheets,
                                                   strict_template=log.get("provider") == "GigaChat API"))
+            if not isinstance(log.get("reply"), str) or not exact_body(
+                    log["reply"], reference_sheets, "local", fallback=log.get("reply_source") == "facts_only")["passed"]:
+                observation_errors.append("Текст сообщения отличается от всех разрешённых вариантов независимого эталона.")
         else:
             started = time.perf_counter()
             call = [sys.executable, str(ROOT/"skill/scripts/reconcile.py"), "--output-dir", str(dest),

@@ -22,7 +22,7 @@ def reason_counts(sheets):
     return counts
 
 
-def reply_errors(reply, sheets, strict_template=True):
+def reply_errors(reply, sheets, strict_template=True, *, attachment_present=None):
     if not isinstance(reply, str) or not reply.strip():
         return ["В журнале отсутствует видимый ответ пользователю."]
     text = reply.replace("**", "").strip()
@@ -41,7 +41,8 @@ def reply_errors(reply, sheets, strict_template=True):
             if found != [str(counts[reason])]:
                 errors.append(f"Пропущена или неверна частота причины «{reason}».")
     title = re.search(r"\bчерновик уведомления(?: ответственному)?[.:\s]*", text, re.I)
-    if not title or "сверка.xlsx" not in text.casefold():
+    has_attachment = "сверка.xlsx" in text.casefold() if attachment_present is None else attachment_present
+    if not title or not has_attachment:
         errors.append("Проверить наличие уведомления и файла в сохранённом ответе.")
     notification = text[title.end():] if title else ""
     docs = [str(r[1]) for r in sheets["Журнал решений"][1:] if r[-2] == "Превышение"]

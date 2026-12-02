@@ -4,6 +4,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import secrets
 import sys
 
 
@@ -25,6 +26,26 @@ ACTIONS = {
     ),
 }
 
+DELIVERIES = {
+    "local": "[Сверка.xlsx](Сверка.xlsx)",
+    "card": "",
+    "unavailable": "Книга рассчитана. Штатный инструмент выдачи файлов недоступен. Обратитесь к владельцу пространства.",
+    "failed": "Книга рассчитана. Выдача файла не подтверждена. Повторите выдачу из этой задачи.",
+}
+
+
+def native_target(root):
+    """Выбирает свободное имя в корне сессии. Создание файла выполняет только инструмент Excel."""
+    if not root.is_dir():
+        raise ValueError("Для выдачи требуется существующий корень файлов текущей сессии.")
+    for _ in range(8):
+        name = f"Сверка-{secrets.token_hex(16)}.xlsx"
+        try:
+            (root / name).lstat()
+        except FileNotFoundError:
+            return name
+    raise ValueError("Не удалось выбрать свободное имя для выдачи книги.")
+
 
 def facts(summary):
     counts = {key: summary[key] for key in ("rows", "normal", "exceeded", "exceptions", "questions")}
@@ -38,7 +59,7 @@ def check_counts(actual, expected):
             and all(type(actual[k]) is int and actual[k] == v for k, v in expected.items()))
 
 
-def chat_reply(raw, summary):
+def chat_reply(raw, summary, *, delivery="local"):
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("API вернул пустой текст ответа.")
     text = raw.strip()
@@ -87,15 +108,15 @@ def chat_reply(raw, summary):
     for role, value in advice.items():
         if value.strip() not in ACTIONS[role] and not (role == "deviations" and value.strip() in by_document):
             raise ValueError("Выберите дословно подходящее действие из разрешённых для " + role + ".")
-    return render(summary, expected, advice)
+    return render(summary, expected, advice, delivery=delivery)
 
 
-def factual_reply(summary):
+def factual_reply(summary, *, delivery="local"):
     """Возвращает только вывод сверки, если модель не смогла выбрать действия."""
-    return render(summary, facts(summary), {"deviations": "", "exceptions": ""}, fallback=True)
+    return render(summary, facts(summary), {"deviations": "", "exceptions": ""}, fallback=True, delivery=delivery)
 
 
-def render(summary, expected, advice, fallback=False):
+def render(summary, expected, advice, fallback=False, delivery="local"):
     items = [f"{s} — {n}" for s,n in expected["reasons"].items()]
     hints = []
     if expected["counts"]["exceeded"]:
@@ -109,15 +130,25 @@ def render(summary, expected, advice, fallback=False):
     status = "Сводка сформирована по расчёту. Рекомендации модели недоступны." if fallback else ""
     return "\n\n".join(filter(None, [summary["summary"], status, ", ".join(items), *hints,
                                     "Черновик уведомления. " + summary["notification"],
-                                    "[Сверка.xlsx](Сверка.xlsx)"]))
+                                    DELIVERIES[delivery]]))
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--actions"]:
         print(json.dumps(ACTIONS, ensure_ascii=False))
         sys.exit(0)
+    if sys.argv[1:2] == ["--native-target"]:
+        target_parser = argparse.ArgumentParser(description="Подобрать имя карточки Excel текущей сессии")
+        target_parser.add_argument("--native-target", required=True, metavar="КОРЕНЬ_СЕССИИ", type=Path)
+        try:
+            print(native_target(target_parser.parse_args().native_target))
+        except (OSError, ValueError) as error:
+            sys.exit(f"Проверка имени вложения: {error}")
+        sys.exit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, help="Сохранённый JSON расчёта")
+    parser.add_argument("--delivery", choices=DELIVERIES, default="local",
+                        help="local — локальная ссылка, card — отдельная карточка, unavailable/failed — ошибка выдачи")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("draft", nargs="?", type=Path, help="Черновик ответа модели в JSON")
     mode.add_argument("--select", nargs=2, metavar=("ОТКЛОНЕНИЯ", "РЕЕСТР"),
@@ -127,10 +158,10 @@ if __name__ == "__main__":
     try:
         summary = json.loads(args.summary.read_text(encoding="utf-8-sig"))
         if args.facts_only:
-            print(factual_reply(summary))
+            print(factual_reply(summary, delivery=args.delivery))
         else:
             raw = (json.dumps(dict(zip(("deviations", "exceptions"), args.select)))
                    if args.select else args.draft.read_text(encoding="utf-8-sig"))
-            print(chat_reply(raw, summary))
+            print(chat_reply(raw, summary, delivery=args.delivery))
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"Проверка ответа: {error}")

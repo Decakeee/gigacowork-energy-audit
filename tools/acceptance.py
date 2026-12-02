@@ -8,6 +8,8 @@ import sys
 from zipfile import BadZipFile
 
 from chat_audit import reply_errors
+from exact_reply import exact_body
+from native_delivery import click_outcome, native_filename
 from verify import ROOT, content, passes_workbook, score
 
 MANIFEST = "набор.json"
@@ -44,7 +46,9 @@ def prepare(folder, sets):
             task = folder/group/f"run-{i}"
             task.mkdir(parents=True)
             form = {"dataset_manifest":MANIFEST, "task_id":"", "sent_at":"", "file_ready_at":"", "input_text":None,
-                    "attachment_names":[], "agent_selected":None, "downloaded_from_chat":None}
+                    "attachment_names":[], "agent_selected":None, "downloaded_from_chat":None,
+                    "attachment_card":None, "first_response_card":None, "confirmation_count":None,
+                    "download_attempts":None, "first_click_downloaded":None}
             (task/"наблюдение.json").write_text(json.dumps(form, ensure_ascii=False, indent=2),encoding="utf-8")
 
 
@@ -77,9 +81,25 @@ def inspect(task, dataset, used_ids):
     result = score(task/"Сверка.xlsx", reference)
     if not passes_workbook(result):
         errors.append("Файл расходится с требованиями к схеме, точности или пропускам.")
-    reply = (task/"ответ.txt").read_text(encoding="utf-8-sig")
-    errors.extend(reply_errors(reply, content(reference)))
-    return {"seconds": seconds, "errors": errors, "workbook": result}
+    reply = (task/"ответ.txt").read_bytes().decode("utf-8-sig")
+    sheets = content(reference)
+    exact = exact_body(reply, sheets, "card")
+    received = native_filename(form.get("attachment_card"))
+    errors.extend(reply_errors(reply, sheets, attachment_present=received))
+    if not exact["passed"]:
+        errors.append("Тело ответа отличается от всех вариантов эталона.")
+    if not received or form.get("first_response_card") is not True:
+        errors.append("Не подтверждена штатная карточка книги в первой выдаче.")
+    if type(form.get("confirmation_count")) is not int or form["confirmation_count"] != 0:
+        errors.append("Не подтверждено выполнение без диалога согласования.")
+    clicks = {name: form.get(name) for name in ("download_attempts", "first_click_downloaded")}
+    try:
+        click_outcome(dict(clicks, retrieval="task_card" if form.get("downloaded_from_chat") is True else "unavailable"))
+        if clicks["first_click_downloaded"] is not True:
+            errors.append("Получение книги на диск первым кликом не подтверждено.")
+    except ValueError as exc:
+        errors.append(str(exc))
+    return {"seconds": seconds, "errors": errors, "workbook": result, "exact_body": exact, **clicks}
 
 
 def review(folder, sets):

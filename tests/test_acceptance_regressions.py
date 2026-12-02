@@ -108,7 +108,9 @@ class AcceptanceRegressionTests(unittest.TestCase):
         file.write_text(json.dumps(log), encoding="utf-8")
         self.assertFalse(verify(self.work, True, metrics, self.gold.parent))
         series = json.loads(metrics.read_text(encoding="utf-8"))
-        self.assertEqual(len(series["runs"][1]["observation_errors"]), 3)
+        errors = series["runs"][1]["observation_errors"]
+        self.assertEqual(len(errors), 4)
+        self.assertTrue(any("разрешённых вариантов" in e for e in errors))
         self.assertTrue(series["consistent"])
 
     def test_notification_rejects_extra_docs_wrong_reason_and_registry_counts(self):

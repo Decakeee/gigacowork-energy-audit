@@ -1,0 +1,101 @@
+{
+  "source_tag": "v1.5.0",
+  "archive_sha256": "4f84b9527cd3789b073eff1fdb5b7839c5e35ef663658e8e9edd1b64044bb349",
+  "new_model_calls": 0,
+  "total": 13,
+  "as_recorded": 1,
+  "with_legacy_filename_allowed": 7,
+  "runs": [
+    {
+      "dataset": "winter",
+      "run": 1,
+      "reply_sha256": "b364ebf34022a68281f16a2f4390442bde0a16850b21ea4d73a713b89a0982b5",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "reply_sha256": "c9dc9df4050cec37617497cb13ae822bea8c0035780c41d3b33cd25fba2bd04d",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "winter",
+      "run": 3,
+      "reply_sha256": "b364ebf34022a68281f16a2f4390442bde0a16850b21ea4d73a713b89a0982b5",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "base",
+      "run": 1,
+      "reply_sha256": "de79d5c05491f3ee6c698b46305ba7a78feea46e39c2aaab5a4bcde64c7ed723",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "base",
+      "run": 2,
+      "reply_sha256": "de79d5c05491f3ee6c698b46305ba7a78feea46e39c2aaab5a4bcde64c7ed723",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "base",
+      "run": 3,
+      "reply_sha256": "4ecc93a929d9b7004d8c23bdb2d9c0e58292f0d30fe0ad1117906f276b17678a",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "reply_sha256": "bde2f6430f588ad70ef017e147efbf736012319be449c9791e29fc4244d6434f",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "reply_sha256": "af87a849a54a390b8848114c7c2175b8f041a27116569bc403654ddae74d05f1",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "stores",
+      "run": 3,
+      "reply_sha256": "5b74fd349d65ab385c3c4ac56576f537769de299a6d479bca97f3ff311f00298",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": false
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "reply_sha256": "e7a5315696d99de17aef6eb546d85086a48080387e66ee89226c58289f35e1aa",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "reply_sha256": "702d7c271c3f9430141b302b2ec0b8523c5652675a5c9f0d7738010bbdb1e675",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 3,
+      "reply_sha256": "40366cb88e4117fb2abfbba6f2bfb90b6d806d87cbb6677d4d4629cd3ae11119",
+      "as_recorded": true,
+      "with_legacy_filename_allowed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 4,
+      "reply_sha256": "702d7c271c3f9430141b302b2ec0b8523c5652675a5c9f0d7738010bbdb1e675",
+      "as_recorded": false,
+      "with_legacy_filename_allowed": true
+    }
+  ]
+}

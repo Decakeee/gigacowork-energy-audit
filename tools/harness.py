@@ -14,6 +14,7 @@ import time
 from zipfile import ZipFile
 
 from chat_audit import reply_errors
+from exact_reply import exact_body
 from package import SKILL
 from verify import ROOT, content, verify
 
@@ -124,7 +125,10 @@ def execute(root, destination, model, package, dataset):
     rendered = subprocess.run(response, env=env, check=True, capture_output=True, encoding="utf-8")
     reply = rendered.stdout.strip()
     seconds = round(time.perf_counter() - started, 3)
-    problems = reply_errors(reply, content(dataset / "Эталон.xlsx"), strict_template=True)
+    sheets = content(dataset / "Эталон.xlsx")
+    problems = reply_errors(reply, sheets, strict_template=True)
+    if not exact_body(reply, sheets, "local", fallback=model_error is not None)["passed"]:
+        problems.append("Ответ отличается от утверждённых формулировок независимого эталона.")
     if problems:
         raise ValueError(" ".join(problems))
     summary["file"] = "Сверка.xlsx"

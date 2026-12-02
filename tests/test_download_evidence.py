@@ -1,5 +1,9 @@
 """Контрпримеры для проверки скрытых свойств у скачанных книг."""
 from pathlib import Path
+import hashlib
+import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -7,13 +11,41 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from check_downloads import compare_package
+from check_downloads import check_collection, compare_package
+from exact_reply import expected_bodies
 from verify import content
 
 
 class DownloadEvidenceTests(unittest.TestCase):
+    def test_partial_protocol_keeps_fixed_plan_and_cannot_be_promoted_by_editing_a_flag(self):
+        source = ROOT / "evidence/gigachat/base/run-1/Сверка.xlsx"
+        body = expected_bodies(content(ROOT/"fixtures/Эталон.xlsx"), "card")["compare_plan/verify_source"]
+        name = "Сверка-" + "0"*32 + ".xlsx"
+        observation = {"dataset":"base","run":1,"retrieval":"task_card","download_name":name,
+                       "downloaded_utc":"2026-01-01T10:00:04+00:00","download_attempts":1,"first_click_downloaded":True}
+        run = {"dataset":"base","run":1,"reply":body,"reply_sha256":hashlib.sha256(body.encode()).hexdigest(),
+               "attachment_card":name,"first_response_card":True,"confirmation_count":0,"seconds":4}
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            path = target/"base/run-1/Сверка.xlsx"
+            path.parent.mkdir(parents=True)
+            shutil.copyfile(source, path)
+            archive = hashlib.sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+            (target/"replies.json").write_text(json.dumps({"agent_zip_sha256":archive,"text":"","runs":[run]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "четвёртая попытка"):
+                check_collection([observation], target)
+            result = check_collection([observation], target, partial=True)
+            self.assertEqual((result["planned_tasks"],len(result["missing_tasks"]),result["complete_series"]),(13,12,False))
+            audit = [sys.executable,"-X","utf8",str(ROOT/"tools/check_downloads.py"),"--directory",str(target)]
+            (target/"downloads.json").write_text(json.dumps(result),encoding="utf-8")
+            self.assertEqual(subprocess.run(audit,capture_output=True).returncode,0)
+            result["complete_series"] = True
+            (target/"downloads.json").write_text(json.dumps(result),encoding="utf-8")
+            self.assertNotEqual(subprocess.run(audit,capture_output=True).returncode,0)
+
     def test_invisible_metadata_and_extra_part_are_rejected_even_when_sheets_match(self):
-        source = ROOT / "evidence/gigacowork/base/run-1/Сверка.xlsx"
+        # Источник этой проверки — любая штатная книга агента; доступность карточек измеряется отдельно.
+        source = ROOT / "evidence/gigachat/base/run-1/Сверка.xlsx"
         with tempfile.TemporaryDirectory() as tmp:
             for alteration in ("metadata", "extra"):
                 with self.subTest(alteration=alteration):

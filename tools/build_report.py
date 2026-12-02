@@ -16,18 +16,20 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.pdfdoc import PDFArray, PDFDictionary, PDFName, PDFStream, PDFString
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, Table, TableStyle
 
-from chat_audit import expected_chat
-from verify import content
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
-TAG = "v1.5.0"
+VERSION = "v1.6.0"
+NATIVE_RECORD = ROOT / "evidence/gigacowork/downloads.json"
+PARTIAL = NATIVE_RECORD.exists() and json.loads(NATIVE_RECORD.read_bytes()).get("complete_series") is False
+TAG = f"{VERSION}-rc.1" if PARTIAL else VERSION
 SOURCE = f"{URL}/blob/{TAG}"
-HISTORY = f"{URL}/blob/v1.4.0"
+HISTORY = f"{URL}/blob/v1.5.0"
 GROUPS = (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц"), ("winter", "Зима"))
 W, H = A4
 M = 43
@@ -195,15 +197,20 @@ def workbook(c):
         ("Базовый", "I–III 2024", "28", "29", "9"), ("Магазины", "IV–VI 2025", "25", "25", "8"),
         ("Месяц", "I–III 2026", "22", "25", "8"),
         ("Зима", "XII 2025 – I 2026", "28", "25", "10")], [.23, .23, .19, .19, .16], 9.5)
-    top = paragraph_pair(c, top+22, "Что искать в трёх листах",
-                         "«Отклонения» хранит 13 колонок. Для каждого начисления видны магазин, период, факты и нормативы в кВт·ч и рублях без НДС, версия, абсолютные и процентные отклонения, статус и обоснование.")
-    top = text(c, M, top-3, "«Реестр исключений» указывает исходную строку, магазин, период, номер документа, статус, причину и действие. Ссылка ведёт в «Журнал решений», где есть номер исходной строки и документа, магазин, период, номер правила, статус и основание.") + 22
+    gold = load_workbook(ROOT/"fixtures/Эталон.xlsx", read_only=True, data_only=True)
+    try:
+        columns = [(sheet.title, " · ".join(next(sheet.values))) for sheet in gold]
+    finally:
+        gold.close()
+    top = paragraph_pair(c, top+15, "Порядок колонок в книге", "Названия приведены слева направо по независимому эталону.")
+    top = table(c, top-6, ["Лист", "Заголовки в порядке выдачи"], columns, [.245, .755], 8.8)
+    top += 16
     rule(c, M, top, WIDTH)
     label(c, M+15, top+13, "МАГАЗИН Т-1    /    ЯНВАРЬ 2026")
     text(c, M+15, top+38, "600 + 600 = 1 200 кВт·ч", 22, "Serif", NAVY, WIDTH-30)
-    text(c, M+15, top+79, "Два самостоятельных счёта по отдельности укладываются в норматив 1 000 кВт·ч. В месячном итоге расход выше него на 20%. Повтор первого счёта исключён из суммы.", width=WIDTH-30)
-    rule(c, M, top+142, WIDTH)
-    top += 160
+    text(c, M+15, top+74, "Оба счёта укладываются в норматив 1 000 кВт·ч, а расход за месяц выше него на 20%. Повтор первого счёта исключён из суммы.", width=WIDTH-30)
+    rule(c, M, top+118, WIDTH)
+    top += 132
     top = paragraph_pair(c, top, "Откуда берутся числа",
                          "Примечания в журнале указывают исходные книгу, лист и строку. Простая числовая маска Excel сохраняет ведущие нули счётчика. Формула с пустым кешем требует пересчёта у источника. Скрытые и отфильтрованные строки входят в проверку.")
     link(c, M, top, "Открыть готовую книгу с месячным итогом", f"{SOURCE}/evidence/gigachat/monthly/run-1/Сверка.xlsx")
@@ -242,9 +249,9 @@ def winter(c):
 
 
 def live(c, preview=False):
-    top = page(c, "Измерения  /  версия 1.5.0", "Прогоны текущего выпуска",
+    top = page(c, f"Измерения  /  версия {TAG[1:]}", "Прогоны текущего выпуска",
                "Агент получает пустое сообщение и три книги. Отсчёт времени на стенде включает обработку файлов, обращение к модели и проверку текста. Сохранённый Excel сравнивается с отдельным эталоном по всем полям.")
-    codex_path = "evidence/codex/v1.5.0.json"
+    codex_path = f"evidence/codex/{VERSION}.json"
     if preview and not all((ROOT / path).exists() for path in (codex_path, "evidence/gigachat/winter/metrics.json")):
         paragraph_pair(c, top, "Предварительная вёрстка", "Таблица заполняется после записи журналов текущей версии.")
         footer(c, "Ожидаются новые измерения")
@@ -291,14 +298,15 @@ def live(c, preview=False):
     log = logs[-3]
     top = text(c, M, top+7, log["tool_output"]["notification"], width=WIDTH) + 12
     link(c, M, top, "Открыть полный журнал и ответ модели", f"{SOURCE}/evidence/gigachat/winter/run-1/run.json")
+    text(c, M, top+23, "Для проверки без сети полный журнал также приложен к этому PDF как gigachat-winter-run-1.json.", 9.3, color=MUTED)
     footer(c, "Протоколы API и CLI")
 
 
 def native(c, preview=False):
     top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",
-               "В личном пространстве оператор выбрал агента, приложил три книги и отправил пустое сообщение. Проведены три задачи на каждом наборе и ещё одна на месячном. Сохранённые файлы проверены независимо.")
+               "Оператор выбирал агента и отправлял три вложения при пустом поле сообщения. Время и текст взяты из интерфейса. Скачанным считается файл, который открыли и сверили с эталоном.")
     report_path = "evidence/gigacowork/downloads.json"
-    if preview and not (ROOT / report_path).is_file():
+    if preview and (not (ROOT / report_path).is_file() or "exact_bodies_passed" not in read(report_path)["aggregate"]):
         paragraph_pair(c, top, "Предварительная вёрстка", "Ожидается независимая проверка скачанных книг.")
         footer(c, "Нативная выдача Excel")
         return
@@ -313,39 +321,57 @@ def native(c, preview=False):
         raise ValueError("Нативные наблюдения относятся к другому архиву агента.")
     rows = []
     durations = []
-    counters = 0
-    direct = Counter(item["dataset"] for item in evidence["collection"] if item["retrieval"] == "task_card")
+    reviewed = {(item["dataset"], item["run"]): item for item in evidence["reply_checks"]}
+    titles = dict(GROUPS)
+    pending = evidence["missing_tasks"]
+    def share(value, times):
+        return f"{value} из {len(times)}" if times else "—"
     for group, name in GROUPS:
         series = sorted((r for r in observations["runs"] if r["dataset"] == group), key=lambda r: r["run"])
-        if [r["run"] for r in series] != ([1, 2, 3, 4] if group == "monthly" else [1, 2, 3]):
+        if evidence["complete_series"] and not {1, 2, 3}.issubset(r["run"] for r in series):
             raise ValueError(f"{name}: не хватает наблюдений в интерфейсе.")
         times = [r["seconds"] for r in series]
-        gold = content(ROOT / "fixtures" / ("" if group == "base" else name) / "Эталон.xlsx")
-        for r in series:
-            answer = r["reply"]
-            counters += all(re.search(re.escape(label) + r": " + str(value) + r"\b", answer)
-                            for label, value in expected_chat(gold))
+        first = sum(reviewed[group, r["run"]]["first_card_download"] for r in series)
+        automatic = sum(reviewed[group, r["run"]]["without_confirmation"] for r in series)
         durations.extend(times)
-        rows.append((name, *times[:3], times[3] if len(times) == 4 else "—",
-                     f"{sum(t <= 60 for t in times)} из {len(times)}", f"{direct[group]} из {len(times)}"))
-    top = table(c, top, ["Набор", "№ 1, с", "№ 2, с", "№ 3, с", "№ 4, с", "До 60 с", "Сразу XLSX"], rows,
-                [.22, .105, .105, .105, .105, .18, .18], 9.8)
-    top = paragraph_pair(c, top+16, "Время и доставка",
-                         f"По часам интерфейса {sum(t <= 60 for t in durations)} из {len(durations)} задач завершились за минуту, медиана — {median(durations):g} с. Из первых 12 задач сразу удалось скачать 11 книг. Месячная № 1 заняла 116 с с согласованием перезаписи. Для получения файла потребовалась отдельная команда (9 с). В месячной № 4 оператор скачал книгу сразу.")
-    top = paragraph_pair(c, top, "Видимый текст ответа",
-                         f"Все пять счётчиков верны в {counters} из {len(durations)} ответов. Примеры отклонения и документа из реестра совпали с эталоном во всех задачах. С учётом карточки файла строгий шаблон прошли {aggregate['strict_replies_passed']} из {len(durations)}. В третьем запуске «Магазинов» модель дополнительно посчитала строки вместе с заголовками листов.")
+        timings = " · ".join(f"№{r['run']} {r['seconds']}" for r in series) or "—"
+        rows.append((name, timings, share(sum(t <= 60 for t in times), times), share(first, times), share(automatic, times)))
+    top = table(c, top, ["Набор", "Задача и время, с", "До 60 с", "С первой карточки", "Без подтверждений"], rows,
+                [.18, .22, .14, .23, .23], 9.8)
+    total = len(durations)
+    planned = evidence["planned_tasks"]
+    if total + len(pending) != planned:
+        raise ValueError("Состав наблюдений не совпадает с планом серии.")
+    open_tasks = ", ".join(f"{titles[r['dataset']]} №{r['run']}" for r in pending)
+    status = (f"Зафиксированы все {total} ответов." if not pending
+              else f"Зафиксировано {total} из {planned} ответов. Ожидаются {open_tasks}.")
+    clicked = sum((item.get("download_attempts") or 0) > 0 for item in evidence["collection"])
+    top = paragraph_pair(c, top+16, "Файл и действия оператора",
+                         f"{status} Первая карточка появилась в {aggregate['first_response_cards']} ответах. Число скачанных с неё книг — {aggregate['first_card_downloads']}. Первое нажатие сработало в {aggregate['first_click_downloads']} из {clicked} задач с попыткой скачивания. Медиана времени — {median(durations):g} с.")
+    top = paragraph_pair(c, top, "Точное совпадение текста",
+                         f"В {aggregate['exact_bodies_passed']} из {total} ответов каждый символ совпал с одной из шести формулировок. Точный текст и книгу с первой карточки без запроса разрешения получили в {aggregate['body_first_card_without_confirmation']} из {total} задач. При одновременном требовании первого клика и срока до минуты — в {aggregate['full_first_attempt_passed']} из {total}.")
     for r in runs:
         artifact = ROOT / "evidence/gigacowork" / r["file"]
         if sha256(artifact.read_bytes()).hexdigest() != r["sha256"]:
             raise ValueError(f"Контрольная сумма скачанного файла отличается: {artifact.name}")
     checked = sum(r["replay"]["checked_cells"] for r in runs)
     differences = sum(r["replay"]["difference_count"] for r in runs)
-    minimum = min(r["score"]["minimum_field_accuracy"] for r in runs)
+    minimum = min((r["score"]["minimum_field_accuracy"] for r in runs), default=None)
     invented = sum(r["score"]["invented"] for r in runs)
-    top = paragraph_pair(c, top, "Проверка скачанных файлов",
-                         f"Открыты все {len(runs)} книг. С эталоном совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Точность каждого поля на трёх листах — {minimum:.0%}, подстановок вместо пропусков — {invented}. При повторной сборке сверили {decimal_ru(checked, 0)} ячейки с форматами, примечаниями и ссылками. Различий — {differences}.")
-    top = paragraph_pair(c, top, "Как агент возвращает результат",
-                         "Python сохраняет расчёт и паспорт в XLSX. Агент передаёт книгу встроенному Excel как шаблон. Сотрудник скачивает её из карточки. В каждом наборе по три книги получены напрямую.")
+    verified = (f"Доступно для проверки {len(runs)} из {total} книг. С эталоном совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Точность каждого поля на трёх листах — {minimum:.0%}, подстановок вместо пропусков — {invented}. При пересчёте сверили {decimal_ru(checked, 0)} ячеек с форматами, примечаниями и ссылками. Различий — {differences}."
+                if runs else "На момент фиксации скачанные файлы отсутствуют. Независимая сверка Excel ожидается.")
+    top = paragraph_pair(c, top, "Проверка скачанных файлов", verified)
+    renamed = next((r for r in runs if r["dataset"] == "base" and r["run"] == 4), None)
+    if renamed:
+        original_digest = sha256((ROOT/"fixtures/Вход/Начисления.xlsx").read_bytes()).hexdigest()
+        if not any(item["name"] == "Сверка.xlsx" and item["sha256"] == original_digest
+                   for item in renamed["input_passport"].values()):
+            raise ValueError("Исходные начисления контрольной задачи не подтверждены.")
+        note = (f"В четвёртой базовой задаче исходные начисления назывались «Сверка.xlsx». "
+                f"В паспорте результата подтвердился SHA-256 исходных байтов. В выданной книге с эталоном совпали {renamed['score']['exact']} из {renamed['score']['total']} строк.")
+    else:
+        note = "Для четвёртой базовой задачи входные начисления переименовали в «Сверка.xlsx». Получение скачанной книги с подтверждённым паспортом в этой задаче остаётся открытым."
+    top = paragraph_pair(c, top, "Если вход называется «Сверка.xlsx»", note)
     link(c, M, top, "Протокол нативных запусков", f"{SOURCE}/docs/Прогон-GigaCowork.md")
     link(c, M+260, top, "Проверка скачанных XLSX", f"{SOURCE}/evidence/gigacowork/downloads.json")
     footer(c, "Нативная выдача Excel")
@@ -353,28 +379,34 @@ def native(c, preview=False):
 
 def rescoring(c):
     top = page(c, "Измерения  /  повторная оценка", "Что проверяет валидатор",
-               "В версии 1.5 модель выбирает два действия сотрудника. Скрипт собирает итоговый текст из проверенных фактов. Инструкция требует передать его дословно и приложить файл текущего запуска.")
+               "Модель выбирает два действия сотрудника. Скрипт составляет ответ с числами и примерами из журнала. В GigaCowork файл выдаёт отдельная карточка. Это позволяет сверить весь текст сообщения с тем, что вернул скрипт.")
     report = read("evidence/reply-review.json")
     records = report["original_runs"]
     distinct = len({r["reply_sha256"] for r in records})
     qa = report["controlled_edits"]
-    top = table(c, top, ["Что проверяется", "Счётчики и уведомление", "Также примеры и ссылки"], [
-        ("Приняты архивные ответы", f"{sum(not r['previous_errors'] for r in records)} из {len(records)}", f"{sum(not r['additional_errors'] and not r['previous_errors'] for r in records)} из {len(records)}"),
-        *[(title, f"{qa[key]['caught_previous']} из {qa[key]['total']}", f"{qa[key]['caught_extended']} из {qa[key]['total']}")
-          for key, title in (("attachment", "Найдена подмена ссылки на файл"), ("deviation_example", "Найдена подмена суммы в примере"),
-                             ("registry_example", "Найден чужой документ в реестре"))]], [.46, .26, .28], 10)
-    caught = sum(block["caught_extended"] for block in qa.values())
+    factual_edits = ("attachment", "deviation_example", "registry_example")
+    wording_edits = ("invented_conclusion", "merged_paragraphs", "case_substitution")
+    def detection(keys, field):
+        return f"{sum(qa[key][field] for key in keys)} из {sum(qa[key]['total'] for key in keys)}"
+    top = table(c, top, ["Что проверяется", "Примеры и ссылка", "Весь текст"], [
+        ("Приняты архивные ответы", f"{sum(not r['additional_errors'] for r in records)} из {len(records)}",
+         f"{sum(r['exact_body']['passed'] for r in records)} из {len(records)}"),
+        ("Найдена подмена ссылки, суммы или номера документа", detection(factual_edits, "caught_extended"), detection(factual_edits, "caught_exact")),
+        ("Найдены дописанный вывод, слитые абзацы или смена регистра", detection(wording_edits, "caught_extended"), detection(wording_edits, "caught_exact"))],
+        [.48, .26, .26], 10)
+    caught = sum(block["caught_exact"] for block in qa.values())
     edits = sum(block["total"] for block in qa.values())
     top = paragraph_pair(c, top+22, "Один дефект на копию",
-                         f"В эксперименте {len(records)} исходных ответов и {distinct} различных текстов. В копии менялось одно поле — адрес книги, фактическая сумма или номер документа из реестра. Расширенная проверка обнаружила {caught} из {edits} подмен.")
+                         f"В эксперименте {len(records)} исходных ответов и {distinct} различных текстов. Сделали шесть копий каждого ответа. В каждую внесли одно изменение из перечисленных в таблице. Проверка полного текста обнаружила {caught} из {edits} подмен.")
     top = paragraph_pair(c, top, "Как перепроверить результат",
-                         "Утилита review_replies.py проверяет адрес книги, значение в примере отклонения и документ реестра по эталону. Для компактных записей Codex полный текст используется только при совпадении его отпечатка с журналом. Переоценка читает сохранённые ответы.")
+                         "Утилита review_replies.py проверяет адрес книги, значение в примере отклонения и документ реестра. Посимвольный контроль сравнивает каждый ответ с одной из шести версий, составленных по независимому эталону. Для повторной оценки достаточно сохранённых журналов.")
     link(c, M, top, "Протокол переоценки", f"{SOURCE}/evidence/reply-review.json")
     top += 45
     rule(c, M, top, WIDTH)
-    top = paragraph_pair(c, top+13, "История v1.4.0 · интерфейс личного пространства",
-                         "Во всех девяти задачах совпали четыре главных счётчика. Строгий шаблон прошли 4 из 9 ответов. Конкретный документ из реестра агент привёл в 4 из 9. В двух ответах пропустил дополнительную строку «В норме». Эти наблюдения определили, что проверять в новой версии.")
-    link(c, M, top, "Платформенный протокол предыдущей версии", f"{HISTORY}/docs/Прогон-GigaCowork.md")
+    history = read("evidence/reply-baseline-v1.5.json")
+    top = paragraph_pair(c, top+13, "Что показала переоценка версии 1.5",
+                         f"Смысловую проверку прежней версии прошли 12 из 13 ответов GigaCowork. При сравнении сохранённых текстов с форматом карточки 1.6 дословно совпал {history['as_recorded']} из {history['total']}. Если разрешить прежний последний абзац «Сверка.xlsx», совпадений {history['with_legacy_filename_allowed']} из {history['total']}.")
+    link(c, M, top, "Переоценка записей предыдущей версии", f"{SOURCE}/evidence/reply-baseline-v1.5.json")
     footer(c, "Проверка сохранённого текста")
 
 
@@ -407,20 +439,20 @@ def robustness(c):
 def pilot(c):
     top = page(c, "Приёмка", "Что согласовать до пилота",
                "Владелец пространства импортирует вложенный electricity-audit.zip из 01-agent.zip, создаёт агента и подключает system-prompt.txt. Проверяющий прикладывает три XLSX из одной папки и отправляет их с пустым сообщением.")
-    top = table(c, top, ["Кому адресован вопрос", "Что предстоит решить и какое допущение действует"], [
-        ("Руководитель направления", "Какие пороги использовать? Сейчас энергия и сумма без НДС сравниваются отдельно. Флаг возникает при отклонении более чем на 10% вверх."),
-        ("Специалист по нормативам", "Как выбирать внутримесячные редакции, нулевой или конфликтный план? Используется срез на первое число, неоднозначная база требует уточнения."),
-        ("Супервайзер", "Когда допустим пропорциональный расчёт за часть месяца? Пока неполный месяц и перерасчёт передаются человеку."),
-        ("Владелец справочника", "Какие ID эквивалентны и когда менялись счётчики? До появления истории действует одна пара реквизитов на магазин. Ведущие нули счётчика значимы."),
-        ("Бухгалтерия", "Как подтвердить полный месячный пакет, состав суммы и конфликтные копии? Учитываются приложенные документы и отдельная сумма без НДС. Пени исключает источник."),
-        ("Руководитель пилота", "Кто закрывает флаг и подтверждает эффект? Протокол предусматривает ручную проверку сопоставимых пачек и фиксацию времени сотрудника.")], [.30, .70], 9.5)
+    top = table(c, top, ["Кому и зачем", "Вопрос и допущение до ответа"], [
+        ("Руководителю направления · нагрузка на ручную проверку", "Какие пороги использовать? Для энергии и суммы без НДС действуют отдельные пороги. Флаг возникает при отклонении более чем на 10% вверх."),
+        ("Специалисту по нормативам · выбор версии", "Как применять внутримесячные редакции и конфликтующие планы? Берём норму на первое число. Если база неоднозначна, запрашиваем уточнение."),
+        ("Супервайзеру · неполный период", "Когда можно пересчитать норматив по числу дней? До согласования неполный месяц и перерасчёт передаём сотруднику."),
+        ("Владельцу справочника · привязка прибора", "Какие ID эквивалентны и когда меняли счётчики? Действует одна пара реквизитов на магазин. Ведущие нули номера счётчика значимы."),
+        ("Сотруднику проверки · полнота месяца", "Как подтвердить полный комплект счетов? Складываем приложенные самостоятельные документы. При конфликте копий помечаем итог как предварительный."),
+        ("Руководителю пилота · трудозатраты", "Кто закрывает флаг и какой выигрыш по времени нужен? Сравниваем ручную и автоматизированную проверку сопоставимых пачек. Цель согласуем до пилота.")], [.32, .68], 9.2)
     top = paragraph_pair(c, top+18, "Как принять решение",
-                         "Возьмите три набора из 02-test-data.zip и отдельную зимнюю пачку. Для каждого проведите три задачи с пустым вводом, сохраните время, текст и скачанный Excel. У оператора остаются эталон и контрольные суммы исходных файлов.")
-    top = paragraph_pair(c, top, "История v1.4.0 · время и получение файлов",
-                         "Девять задач в личном пространстве заняли от 22 до 130 с, медиана — 45 с. Семь уложились в минуту. Интерфейс показал девять книг. Экспорт XLSX на устройство подтвердить не удалось. Ранее на том же архиве прошли девять запусков GigaChat API и три запуска Codex CLI.")
+                         "Запустите каждый набор трижды. Пороги БТ — точность расчёта от 95%, правильная форма книги во всех запусках, ноль подставленных значений и одинаковые решения в повторах. Ориентир времени — до минуты, если позволяет инфраструктура.")
+    top = paragraph_pair(c, top, "История v1.5.0 · выдача первой карточки",
+                         "В предыдущем выпуске из 13 задач сразу скачались 12 книг. В первой месячной задаче платформа запросила подтверждение перезаписи, а для получения результата понадобилось новое сообщение. В версии 1.6 каждая выдаваемая книга получает своё имя.")
     top = text(c, M, top-3, "Итоговую приёмку и экономию времени на реальных документах подтверждает заказчик в своём пространстве.", color=MUTED) + 10
     link(c, M, top, "Скачать комплект поставки", f"{URL}/releases/tag/{TAG}")
-    link(c, M+240, top, "Протокол личного пространства v1.4", f"{HISTORY}/docs/Прогон-GigaCowork.md")
+    link(c, M+240, top, "Протокол личного пространства v1.5", f"{HISTORY}/docs/Прогон-GigaCowork.md")
     footer(c, "Проверка у заказчика")
 
 
@@ -435,6 +467,17 @@ def motivation(c):
     label(c, M+15, top+13, parts[2][0].upper())
     text(c, M+15, top+39, parts[2][1], 12.6, "Serif", INK, WIDTH-30, 18)
     footer(c, "Мотивация")
+
+
+def attach_run_log(c):
+    """Вкладывает исходные байты контрольного прогона для проверки PDF без сети."""
+    data = (ROOT / "evidence/gigachat/winter/run-1/run.json").read_bytes()
+    name = PDFString("gigachat-winter-run-1.json")
+    stream = PDFStream(PDFDictionary({"Type": PDFName("EmbeddedFile")}), data)
+    spec = PDFDictionary({"Type": PDFName("Filespec"), "F": name,
+                          "EF": PDFDictionary({"F": c._doc.Reference(stream)})})
+    names = PDFArray([name, c._doc.Reference(spec)])
+    c._doc.Catalog.Names = PDFDictionary({"EmbeddedFiles": PDFDictionary({"Names": names})})
 
 
 def build(path, preview=False):
@@ -452,6 +495,7 @@ def build(path, preview=False):
             section(c, preview)
         else:
             section(c)
+    attach_run_log(c)
     c.save()
 
 

@@ -88,19 +88,25 @@ class MonthlyTests(unittest.TestCase):
         sets={"blind":self.dataset}
         prepare(folder,sets)
         summary=self.execute()
-        draft=dict(facts(summary),advice={"deviations":"Сопоставьте счёт с нормативом.","exceptions":"Сверьте реквизиты."})
-        reply=chat_reply(json.dumps(draft),summary)
+        draft={"deviations":"compare_plan","exceptions":"verify_ids"}
+        reply=chat_reply(json.dumps(draft),summary,delivery="card")
         for i in range(1,4):
             target=folder/"blind"/f"run-{i}"
             copyfile(summary["file"],target/"Сверка.xlsx")
             form={"task_id":f"пример-{i}","sent_at":"2026-03-10T09:00:00+03:00",
                   "file_ready_at":"2026-03-10T09:00:03+03:00","input_text":"","attachment_names":[p.name for p in self.inputs],
-                  "agent_selected":True,"downloaded_from_chat":True}
+                  "agent_selected":True,"downloaded_from_chat":True,"attachment_card":f"Сверка-{i:032x}.xlsx",
+                  "first_response_card":True,"confirmation_count":0,"download_attempts":1,"first_click_downloaded":True}
             (target/"наблюдение.json").write_text(json.dumps(form),encoding="utf-8")
-            (target/"ответ.txt").write_text(reply,encoding="utf-8")
+            (target/"ответ.txt").write_bytes(reply.encode())
         self.assertTrue(review(folder,sets)["technical_pass"])
-        (target/"ответ.txt").write_text(reply.replace("Превышений: 1","Превышений: 10").replace("документам: 3;","документам: 0;"),encoding="utf-8")
+        repeated = dict(form, download_attempts=2, first_click_downloaded=False)
+        (target/"наблюдение.json").write_text(json.dumps(repeated),encoding="utf-8")
+        retried = review(folder,sets)["groups"]["blind"]["runs"][-1]
+        self.assertEqual(len(retried["errors"]),1)
+        self.assertIn("первым кликом", retried["errors"][0])
+        (target/"ответ.txt").write_bytes(reply.replace("Превышений: 1","Превышений: 10").replace("документам: 3;","документам: 0;").encode())
         form.update(task_id="пример-1", input_text="проверить")
         (target/"наблюдение.json").write_text(json.dumps(form),encoding="utf-8")
         errors=review(folder,sets)["groups"]["blind"]["runs"][-1]["errors"]
-        self.assertEqual(len(errors),4)
+        self.assertEqual(len(errors),5)
