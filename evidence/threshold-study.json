@@ -1,0 +1,621 @@
+{
+  "baseline_pct": [
+    10,
+    10
+  ],
+  "input_sha256": {
+    "base": {
+      "Вход/Магазины.xlsx": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb",
+      "Вход/Начисления.xlsx": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca",
+      "Вход/Нормативы.xlsx": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572",
+      "Эталон.xlsx": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    },
+    "stores": {
+      "Вход/Операции.xlsx": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665",
+      "Вход/Планы.xlsx": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6",
+      "Вход/Точки.xlsx": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8",
+      "Эталон.xlsx": "03a56953a5335ca7becd2dd208c88439a2ac29bd900f17ae17541fcb9e3b2264"
+    },
+    "monthly": {
+      "Вход/Нормативы.xlsx": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a",
+      "Вход/Счета.xlsx": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74",
+      "Вход/Точки.xlsx": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c",
+      "Эталон.xlsx": "05807fc5d64d8dc6b0545d1e38dc6602bd1761501d5f90d0741a3e92ea61954c"
+    }
+  },
+  "profiles": [
+    {
+      "energy_pct": "5",
+      "money_pct": "5",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 1,
+            "money": 2,
+            "both": 5
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 8,
+          "added": [
+            "12 · Э-011",
+            "23 · Э-022",
+            "3 · Э-002"
+          ],
+          "removed": []
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 1,
+            "money": 2,
+            "both": 4
+          },
+          "strict_boundaries": {
+            "energy": 1,
+            "money": 1
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 7,
+          "added": [
+            "10 · К-20",
+            "15 · К-10",
+            "9 · К-03"
+          ],
+          "removed": []
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 1,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 4,
+          "incomplete_months": 1,
+          "exceeded": 2,
+          "added": [
+            "23 · Е-03"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "5",
+      "money_pct": "10",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 5,
+            "money": 2,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 8,
+          "added": [
+            "12 · Э-011",
+            "23 · Э-022",
+            "3 · Э-002"
+          ],
+          "removed": []
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 4,
+            "money": 2,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 1,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 7,
+          "added": [
+            "10 · К-20",
+            "15 · К-10",
+            "9 · К-03"
+          ],
+          "removed": []
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 1
+          },
+          "monthly_exceeded": 4,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "5",
+      "money_pct": "20",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 6,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 6,
+          "added": [
+            "12 · Э-011",
+            "23 · Э-022",
+            "3 · Э-002"
+          ],
+          "removed": [
+            "14 · Э-013",
+            "5 · Э-004"
+          ]
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 4,
+            "money": 0,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 1,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 5,
+          "added": [
+            "10 · К-20",
+            "15 · К-10",
+            "9 · К-03"
+          ],
+          "removed": [
+            "14 · К-04",
+            "3 · К-13"
+          ]
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 3,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "10",
+      "money_pct": "5",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 1,
+            "money": 5,
+            "both": 2
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 8,
+          "added": [
+            "12 · Э-011",
+            "23 · Э-022",
+            "3 · Э-002"
+          ],
+          "removed": []
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 1,
+            "money": 5,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 1
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 7,
+          "added": [
+            "10 · К-20",
+            "15 · К-10",
+            "9 · К-03"
+          ],
+          "removed": []
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 1,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 4,
+          "incomplete_months": 1,
+          "exceeded": 2,
+          "added": [
+            "23 · Е-03"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "10",
+      "money_pct": "10",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 2,
+            "money": 2,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 3,
+            "money": 3
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 5,
+          "added": [],
+          "removed": []
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 1,
+            "money": 2,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 3,
+            "money": 3
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 4,
+          "added": [],
+          "removed": []
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 1
+          },
+          "monthly_exceeded": 3,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "10",
+      "money_pct": "20",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 3,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 3,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 3,
+          "added": [],
+          "removed": [
+            "14 · Э-013",
+            "5 · Э-004"
+          ]
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 3,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 2,
+          "added": [],
+          "removed": [
+            "14 · К-04",
+            "3 · К-13"
+          ]
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 2,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "20",
+      "money_pct": "5",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 0,
+            "money": 7,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 7,
+          "added": [
+            "12 · Э-011",
+            "23 · Э-022",
+            "3 · Э-002"
+          ],
+          "removed": [
+            "13 · Э-012"
+          ]
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 0,
+            "money": 5,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 1
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 6,
+          "added": [
+            "10 · К-20",
+            "15 · К-10",
+            "9 · К-03"
+          ],
+          "removed": [
+            "8 · К-18"
+          ]
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 1,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 4,
+          "incomplete_months": 1,
+          "exceeded": 2,
+          "added": [
+            "23 · Е-03"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "20",
+      "money_pct": "10",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 0,
+            "money": 3,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 4
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 3,
+          "added": [],
+          "removed": [
+            "13 · Э-012",
+            "4 · Э-003"
+          ]
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 0,
+            "money": 2,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 3
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 3,
+          "added": [],
+          "removed": [
+            "8 · К-18"
+          ]
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 1
+          },
+          "monthly_exceeded": 3,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "energy_pct": "20",
+      "money_pct": "20",
+      "datasets": {
+        "base": {
+          "manual_rows": 15,
+          "drivers": {
+            "energy": 0,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 1,
+            "money": 1
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 0,
+          "added": [],
+          "removed": [
+            "13 · Э-012",
+            "14 · Э-013",
+            "28 · Э-027",
+            "4 · Э-003",
+            "5 · Э-004"
+          ]
+        },
+        "stores": {
+          "manual_rows": 10,
+          "drivers": {
+            "energy": 0,
+            "money": 0,
+            "both": 1
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 0,
+          "exceeded": 1,
+          "added": [],
+          "removed": [
+            "14 · К-04",
+            "3 · К-13",
+            "8 · К-18"
+          ]
+        },
+        "monthly": {
+          "manual_rows": 8,
+          "drivers": {
+            "energy": 1,
+            "money": 0,
+            "both": 0
+          },
+          "strict_boundaries": {
+            "energy": 0,
+            "money": 0
+          },
+          "monthly_exceeded": 0,
+          "incomplete_months": 1,
+          "exceeded": 1,
+          "added": [],
+          "removed": []
+        }
+      }
+    }
+  ],
+  "passed": true,
+  "workbook_runs": 27,
+  "row_checks": 675
+}

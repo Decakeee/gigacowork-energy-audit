@@ -35,6 +35,13 @@ jobs:
           cmp build/submission/02-test-data.zip submission/02-test-data.zip
       - name: Сверить журналы реального GigaChat с текущим архивом и эталонами
         run: python tools/check_evidence.py
+      - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов
+        if: matrix.python == '3.12'
+        run: |
+          python tools/threshold_study.py --check evidence/threshold-study.json
+          python tools/verify_portability.py --agent submission/01-agent.zip --out build/portability.json
+          cmp build/portability.json evidence/portability.json
+          python tools/review_replies.py --check evidence/reply-review.json
       - name: Сохранить метрики и файлы прогонов
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
