@@ -26,10 +26,23 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
 VERSION = "v1.6.0"
 NATIVE_RECORD = ROOT / "evidence/gigacowork/downloads.json"
-TAG = VERSION if NATIVE_RECORD.exists() and json.loads(NATIVE_RECORD.read_bytes()).get("complete_series") else VERSION + "-rc.2"
-SOURCE = f"{URL}/blob/{TAG}"
+def native_release(record):
+    """Версия поставки. Завершение наблюдения само по себе не подтверждает качество выдачи."""
+    required = ("workbooks_passed", "exact_bodies_passed", "first_click_downloads",
+                "no_confirmations", "first_response_cards", "direct_without_confirmation")
+    if (record.get("complete_series") and len(record["reply_checks"]) == 13
+            and all(record["aggregate"].get(field) == 13 for field in required)):
+        return VERSION
+    return VERSION + "-rc.2"
+
+
+native_record = json.loads(NATIVE_RECORD.read_bytes()) if NATIVE_RECORD.exists() else {}
+TAG = native_release(native_record)
+WORKING_SNAPSHOT = TAG != VERSION and (ROOT / "evidence/gigacowork-recovery/downloads.json").exists()
+SOURCE = f"{URL}/blob/{'main' if WORKING_SNAPSHOT else TAG}"
 HISTORY = f"{URL}/blob/v1.5.0"
 RC_ARCHIVE = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
+SERIES_B_PLAN = "924600a9c6b4bd56f8bf4003cf8c441313c7d1d4ad2732036eee3cf34f76bbe5"
 GROUPS = (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц"), ("winter", "Зима"))
 W, H = A4
 M = 43
@@ -81,6 +94,11 @@ def label(c, x, top, value, color=NAVY):
 
 
 def link(c, x, top, title, target, color=NAVY):
+    if WORKING_SNAPSHOT:
+        # Автономный PDF открывают из облачной папки с двумя ZIP.
+        # Для внешних ссылок явно указываем, к какому публичному срезу они ведут.
+        if target == f"{URL}/releases/tag/{TAG}":
+            title = "Опубликованный предрелиз rc.2"
     w = pdfmetrics.stringWidth(title, "Strong", 9.2)
     if x+w > W-M:
         raise ValueError(f"Ссылка за полем: {title}")
@@ -139,12 +157,20 @@ def paragraph_pair(c, top, title, body, x=M, width=WIDTH):
 def cover(c):
     c.bookmarkPage("Обложка")
     c.addOutlineEntry("Сверка начислений за электроэнергию", "Обложка")
-    label(c, M, 42, "AI ENGINEERING    /    ТЕХНИЧЕСКИЙ ОТЧЁТ")
+    label(c, M, 42, "AI ENGINEERING    /    РАБОЧИЙ ОТЧЁТ" if WORKING_SNAPSHOT else "AI ENGINEERING    /    ТЕХНИЧЕСКИЙ ОТЧЁТ")
     text(c, W-152, 42, f"ВЕРСИЯ {TAG[1:]}", 9, "Strong", NAVY, 110)
     rule(c, M, 66, WIDTH)
     text(c, M, 112, "Сверка начислений", 43, "Serif", NAVY, leading=50)
     text(c, M, 165, "за электроэнергию", 43, "Serif", NAVY, leading=50)
     text(c, M, 242, "Агент проверяет счета магазинов перед согласованием оплаты. Сотрудник получает расчёт, основание каждого флага и черновик уведомления.", 14.5, "Sans", INK, WIDTH-30, 21)
+    if WORKING_SNAPSHOT:
+        total = len(native_record["reply_checks"])
+        counts = native_record["aggregate"]
+        end = text(c, M, 312, f"Архив 1.6.0-rc.2, серия B. С эталоном совпали {counts['workbooks_passed']} из {total} книг. С первого нажатия скачались {counts['first_click_downloads']} из {total}.", 9.5, "Strong", NAVY)
+        sequential = ROOT / "evidence/gigacowork-serial/downloads.json"
+        if sequential.is_file():
+            record = json.loads(sequential.read_bytes())
+            text(c, M, end + 4, f"Последовательная серия C. Завершено задач: {len(record['reply_checks'])} из {record['planned_tasks']}. Книг с первого нажатия: {record['aggregate']['first_click_downloads']}.", 9.5, color=MUTED)
     book = load_workbook(ROOT / "fixtures/Эталон.xlsx", read_only=True, data_only=True)
     try:
         ledger = list(book["Журнал решений"].values)
@@ -167,7 +193,7 @@ def cover(c):
     rule(c, M, 595, WIDTH)
     label(c, M, 648, "СОДЕРЖАНИЕ")
     text(c, M, 672, "02  Правила    ·    03  Excel    ·    04  Зимний набор    ·    05  API и CLI", 10.6)
-    text(c, M, 696, "06  GigaCowork    ·    07  Две серии    ·    08  Ответы в чате    ·    09  Пороги", 10.4)
+    text(c, M, 696, "06  GigaCowork    ·    07  Сравнение серий    ·    08  Ответы в чате    ·    09  Пороги", 10.4)
     text(c, M, 720, "10  Пилот    ·    11  Мотивация", 10.4)
     footer(c, f"Версия {TAG[1:]}")
 
@@ -183,10 +209,12 @@ def rules(c):
         ("05", "Начало и конец совпадают с календарным месяцем, включая 29 февраля.", "Часть месяца — в реестр. Ошибка дат — уточнение."),
         ("06", "Норматив данного магазина и месяца действует на первое число. Из подходящих выбирается последняя дата.", "Пустая, неположительная или противоречивая база — уточнение."),
         ("07", "Единицы факта и норматива обозначают энергию. Допустимы кВт·ч, кВт*ч, kWh.", "кВт и неизвестные единицы — уточнение."),
-        ("08", "Лицевой счёт, счётчик и сумма без НДС согласованы. Энергия и деньги сравниваются отдельно.", "Выше любого порога — превышение. Ровно на пороге — в норме.")],
+        ("08", "Факт и норматив сравниваются отдельно по энергии и по сумме без НДС.", "Выше любого порога — превышение. Ровно на пороге — в норме.")],
         [.085, .495, .42], 9.6)
-    top = paragraph_pair(c, top+23, "Как применяется сезонность",
-                         "У каждого месяца своя запись нормативов. Простого изменения площади или режима работы недостаточно, чтобы пересчитать норматив. У документа Э-011 февральская версия B действует на первое число, версия C со 2 февраля в расчёт не попадает.")
+    top = paragraph_pair(c, top+12, "Допущение о реквизитах",
+                         "У полного основного начисления после шага 5 сверяются лицевой счёт и счётчик. При расхождении строка требует уточнения. Приоритет этого случая при нескольких ошибках должен подтвердить заказчик.")
+    top = paragraph_pair(c, top, "Как применяется сезонность",
+                         "У каждого месяца своя запись нормативов. У документа Э-011 февральская версия B действует на первое число, версия C со 2 февраля в расчёт не попадает.")
     text(c, M, top, "При конфликте копий первая строка остаётся в индивидуальном расчёте. Месячный итог предварительный до сверки первички.", 10.3, "Sans", MUTED)
     footer(c, "Методика")
 
@@ -304,8 +332,10 @@ def live(c, preview=False):
 
 
 def native(c, preview=False):
+    recovery_path = ROOT / "evidence/gigacowork-recovery/downloads.json"
+    intro = ("Ниже — отдельная серия B после восстановления сервиса. " if recovery_path.exists() else "")
     top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",
-               "По регламенту оператор выбирает агента и отправляет три вложения при пустом поле сообщения. Время и текст фиксируются в интерфейсе. Каждую скачанную книгу открывают и сверяют с эталоном.")
+               intro + "Оператор выбирает агента и отправляет три XLSX при пустом поле сообщения. Время и текст фиксируются в интерфейсе. Каждую скачанную книгу сверяют с эталоном.")
     report_path = "evidence/gigacowork/downloads.json"
     if preview and (not (ROOT / report_path).is_file() or not read(report_path).get("reply_checks")
                     or read(report_path).get("agent_zip_sha256") != sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()):
@@ -364,8 +394,11 @@ def native(c, preview=False):
     status = (f"Зафиксированы все {total} ответов." if not pending
               else f"Зафиксировано {total} из {planned} ответов. Ожидаются {open_tasks}.")
     clicked = sum((item.get("download_attempts") or 0) > 0 for item in evidence["collection"])
+    awaiting = sum((item.get("download_attempts") or 0) > 0 and item["first_click_downloaded"] is None
+                   for item in evidence["collection"])
+    waiting_note = f" Задач, в которых после первого нажатия получение файла ещё проверяется, — {awaiting}." if awaiting else ""
     top = paragraph_pair(c, top+16, "Файл и действия оператора",
-                         f"{status} Первая карточка появилась в {aggregate['first_response_cards']} ответах. Число скачанных с неё книг — {aggregate['first_card_downloads']}. Первое нажатие сработало в {aggregate['first_click_downloads']} из {clicked} задач с попыткой скачивания. Медиана времени — {median(durations):g} с.")
+                         f"{status} Первая карточка появилась в {aggregate['first_response_cards']} ответах. Число скачанных с неё книг — {aggregate['first_card_downloads']}. Первое нажатие дало файл в {aggregate['first_click_downloads']} из {clicked} задач с попыткой скачивания.{waiting_note} Медиана времени — {median(durations):g} с.")
     top = paragraph_pair(c, top, "Точное совпадение текста",
                          f"В {aggregate['exact_bodies_passed']} из {total} ответов каждый символ совпал с одной из шести формулировок. Точный текст и книгу с первой карточки без запроса разрешения получили в {aggregate['body_first_card_without_confirmation']} из {total} задач. При одновременном требовании первого клика и срока до минуты — в {aggregate['full_first_attempt_passed']} из {total}.")
     for r in runs:
@@ -376,7 +409,7 @@ def native(c, preview=False):
     differences = sum(r["replay"]["difference_count"] for r in runs)
     minimum = min((r["score"]["minimum_field_accuracy"] for r in runs), default=None)
     invented = sum(r["score"]["invented"] for r in runs)
-    verified = (f"Получено файлов — {len(runs)}. Полностью прошли сверку {aggregate.get('workbooks_passed',len(runs))} из {total} книг. Совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Минимальная точность по полям — {minimum:.0%}, подстановок вместо пропусков — {invented}. Пересчёт охватил {decimal_ru(checked, 0)} ячеек с форматами, примечаниями и ссылками. Различий — {differences}."
+    verified = (f"Полностью прошли сверку {aggregate.get('workbooks_passed',len(runs))} из {len(runs)} скачанных книг. Совпали {aggregate['exact_rows_across_runs']} из {sum(r['score']['total'] for r in runs)} строк. Минимальная точность по полям — {minimum:.0%}, подстановок вместо пропусков — {invented}. Пересчёт охватил {decimal_ru(checked, 0)} ячеек с форматами, примечаниями и ссылками. Различий — {differences}."
                 if runs else "На момент фиксации скачанные файлы отсутствуют. Независимая сверка Excel ожидается.")
     top = paragraph_pair(c, top, "Проверка скачанных файлов", verified)
     renamed = next((r for r in runs if r["dataset"] == "base" and r["run"] == 4), None)
@@ -386,7 +419,16 @@ def native(c, preview=False):
                    for item in renamed["input_passport"].values()):
             raise ValueError("Исходные начисления контрольной задачи не подтверждены.")
         note = (f"В четвёртой базовой задаче исходные начисления назывались «Сверка.xlsx». "
-                f"В паспорте результата подтвердился SHA-256 исходных байтов. В выданной книге с эталоном совпали {renamed['score']['exact']} из {renamed['score']['total']} строк.")
+                f"Паспорт подтвердил SHA-256 входа. В результате совпали {renamed['score']['exact']} из {renamed['score']['total']} строк.")
+        direct = evidence.get("source_redownload")
+        direct_series = ""
+        if not direct and recovery_path.exists():
+            direct = json.loads(recovery_path.read_bytes()).get("source_redownload")
+            direct_series = " серии A"
+        if direct:
+            if direct["sha256"] != original_digest or not direct["matches_original_and_manifest"]:
+                raise ValueError("Повторная загрузка исходных начислений не подтверждена.")
+            note += f" После задачи{direct_series} исходник скачали отдельно. Размер в байтах — {decimal_ru(direct['size_bytes'], 0)}. И размер, и SHA-256 совпали с оригиналом."
     else:
         note = "Для четвёртой базовой задачи входные начисления переименовали в «Сверка.xlsx». Получение скачанной книги с подтверждённым паспортом в этой задаче остаётся открытым."
     top = paragraph_pair(c, top, "Если вход называется «Сверка.xlsx»", note)
@@ -396,8 +438,12 @@ def native(c, preview=False):
 
 
 def compare_native(c, preview=False):
-    top = page(c, "Измерения  /  две версии", "Сравнение двух выпусков",
-               "В плане каждой серии четыре базовые задачи и по три задачи на остальных наборах. Исходные данные и критерии совпадают. В новой версии финальный скрипт сравнивает фактический файл с расчётом.")
+    recovery_path = ROOT / "evidence/gigacowork-recovery/downloads.json"
+    has_recovery = recovery_path.exists()
+    intro = ("RC1 — предыдущий архив. A и B — две самостоятельные серии одного нового архива. "
+             "До старта B закрепили все 13 задач. " if has_recovery else "")
+    top = page(c, "Измерения  /  два выпуска", "Сравнение в GigaCowork",
+               intro + "В каждой серии четыре базовые задачи и по три на остальных наборах. Входы и критерии одни и те же.")
     previous_path = "evidence/gigacowork-rc1-complete/downloads.json"
     current_path = "evidence/gigacowork/downloads.json"
     if preview and not (ROOT / previous_path).exists():
@@ -412,11 +458,28 @@ def compare_native(c, preview=False):
         clicks = {(r["dataset"],r["run"]): r for r in series["collection"]}
         return clicks, [r["ui_seconds"] for r in series["reply_checks"]]
     original, times_old = timeline(old)
-    final, times_new = timeline(new)
     if not old["complete_series"] or len(times_old) != 13 or old["expected_tasks"] != new["expected_tasks"]:
         raise ValueError("Планы двух серий различаются.")
     if any(original[key]["first_click_downloaded"] is not False for key in (("base", 1), ("winter", 1))):
         raise ValueError("Документированные исходы двух первых кликов кандидата расходятся с историей.")
+    series = [old, new]
+    headers = ["Наблюдаемый результат", "1.6.0-rc.1", TAG[1:]]
+    widths = [.57, .215, .215]
+    if has_recovery:
+        recovery = json.loads(recovery_path.read_bytes())
+        plan = ROOT / "evidence/gigacowork/plan.json"
+        if not plan.exists() or sha256(plan.read_bytes()).hexdigest() != SERIES_B_PLAN:
+            raise ValueError("Отсутствует зафиксированный до запусков план серии B.")
+        files_a = {r["attachment_card"] for r in read("evidence/gigacowork-recovery/replies.json")["runs"]}
+        files_b = {r["attachment_card"] for r in read("evidence/gigacowork/replies.json")["runs"]}
+        if (files_a & files_b) - {None}:
+            raise ValueError("Одна и та же карточка включена в две серии нового архива.")
+        if (recovery["agent_zip_sha256"] != release_sha or recovery["expected_tasks"] != new["expected_tasks"]
+                or not recovery["complete_series"] or len(recovery["runs"]) != 13):
+            raise ValueError("Серия A не соответствует зафиксированному плану и архиву серии B.")
+        series = [old, recovery, new]
+        headers = ["Наблюдаемый результат", "1.6.0-rc.1", "Серия A", "Серия B"]
+        widths = [.54, .16, .15, .15]
     rows = []
     for label, key in (
             ("Ответ совпал посимвольно", "exact_bodies_passed"),
@@ -427,11 +490,18 @@ def compare_native(c, preview=False):
             ("Физически получены книги", "workbooks"),
             ("Книга полностью прошла независимую сверку", "workbooks_passed"),
             ("Все условия вместе, включая верную книгу", "full_first_attempt_passed")):
-        rows.append((label, f"{old['aggregate'][key]} / 13",
-                     f"{new['aggregate'][key]} / {len(times_new)}" if times_new else "нет наблюдений"))
-    rows.append(("Медиана времени по интерфейсу", f"{median(times_old):g} с", f"{median(times_new):g} с" if times_new else "не измерена"))
-    top = table(c, top, ["Наблюдаемый результат", "1.6.0-rc.1", TAG[1:]], rows, [.57, .215, .215], 9.6)
-    top = paragraph_pair(c, top+15, "Что показала проверка предрелиза",
+        rows.append([label, *[f"{s['aggregate'][key]} / {len(s['reply_checks'])}" if s["reply_checks"] else "—" for s in series]])
+    durations = [[r["ui_seconds"] for r in s["reply_checks"]] for s in series]
+    rows.append(["Медиана времени по интерфейсу", *[f"{median(times):g} с" if times else "—" for times in durations]])
+    top = table(c, top, headers, rows, widths, 9.4)
+    if has_recovery:
+        total = sum(len(s["reply_checks"]) for s in series[1:])
+        first = sum(s["aggregate"]["first_click_downloads"] for s in series[1:])
+        passed = sum(s["aggregate"]["workbooks_passed"] for s in series[1:])
+        top = paragraph_pair(c, top+12, "Обе серии нового архива",
+                             f"В A для базовой, месячной и зимней задач №2 понадобилось второе нажатие «Скачать». В A и B вместе с первого нажатия получено {first} из {total} книг. Независимую проверку прошли {passed} из {total}.")
+        top -= 8
+    top = paragraph_pair(c, top+12, "Что показала проверка предрелиза",
                          "У базовой №1 и зимней №1 первое нажатие «Скачать» не дало файла. После восстановления в «Магазины» №2 обнаружили 24 текстовых даты вместо дат Excel, а в «Зима» №2 отсутствовал заголовок A1 «ID магазина». Ошибки скачивания и ошибки книги учитываются раздельно.")
     timing = read("evidence/native-local-timing.json")
     previous, candidate = [timing["summary"][p]["median_seconds"] for p in ("previous","candidate")]

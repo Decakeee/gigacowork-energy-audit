@@ -209,6 +209,25 @@ def replay_inputs(fixture, entry, folder):
     return files
 
 
+def check_retained_source(directory, runs):
+    """Сохраняет независимое подтверждение того, что совпавшее по имени вложение осталось целым."""
+    original_receipt = directory/"source-redownload.json"
+    kept_source = {}
+    if original_receipt.exists():
+        receipt = json.loads(original_receipt.read_bytes())
+        original = ROOT/"fixtures/Вход/Начисления.xlsx"
+        initial = next((r for r in runs if (r["dataset"],r["run"])==("base",4)),None)
+        charge_identity = {"name":"Сверка.xlsx","sha256":hashlib.sha256(original.read_bytes()).hexdigest()}
+        if (initial is None or initial["input_passport"]["charges"]!=charge_identity or receipt.get("dataset")!="base"
+                or receipt.get("run")!=4 or receipt.get("role")!="charges" or receipt.get("original_name")!=original.name
+                or receipt.get("name_in_task")!=charge_identity["name"] or receipt.get("sha256")!=charge_identity["sha256"]
+                or receipt.get("size_bytes")!=original.stat().st_size or receipt.get("matches_original_and_manifest") is not True
+                or not workbook_basename(receipt.get("download_name"))):
+            raise ValueError("Повторная загрузка исходного вложения расходится с первоначальными байтами или паспортом base/4.")
+        kept_source={"source_redownload":receipt}
+    return kept_source
+
+
 def check_collection(collection, directory=DIRECTORY, *, partial=False, package=CURRENT_PACKAGE):
     """Числа выводятся из книг. Способ получения и время скачивания фиксирует оператор браузера."""
     observations = {}
@@ -308,6 +327,7 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False, package=
     valid_books = {(r["dataset"],r["run"]) for r in runs if r["passed"]}
     return {
         "agent_zip_sha256": archive_sha,
+        **check_retained_source(directory,runs),
         "complete_series": not missing,
         **({"not_started_reason":browser["not_started_reason"]} if not observations else {}),
         "planned_tasks": len(expected),
@@ -323,7 +343,8 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False, package=
                       "exact_bodies_passed": sum(r["exact_body"]["passed"] for r in assessed),
                       "first_response_cards": sum(r["native_filename"] and r["first_response_card"] is True for r in assessed),
                       "first_card_downloads": sum(r["first_card_download"] for r in assessed),
-                      "download_attempts": sum(r["download_attempts"] for r in assessed),
+                      "download_attempts": (None if any(r["download_attempts"] is None for r in assessed)
+                                            else sum(r["download_attempts"] for r in assessed)),
                       "first_click_downloads": sum(r["first_click_downloaded"] is True for r in assessed),
                       "no_confirmations": sum(r["without_confirmation"] for r in assessed),
                       "direct_without_confirmation": sum(r["direct_without_confirmation"] for r in assessed),

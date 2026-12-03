@@ -16,6 +16,8 @@ def delivery_outcome(reply, retrieval):
 def click_outcome(item):
     """Отражает результат первого нажатия отдельно от появления карточки в первоначальном ответе."""
     clicks, first = item["download_attempts"], item["first_click_downloaded"]
+    if clicks is None and first is None and item["retrieval"] == "unavailable" and item.get("observation_lost") is True:
+        return {"download_attempts": None, "first_click_downloaded": None}
     if type(clicks) is not int or clicks < 0 or (first is not None and type(first) is not bool):
         raise ValueError("Нужны целое число попыток скачивания и наблюдение первого клика true/false/null.")
     if clicks == 0 and first is not None:

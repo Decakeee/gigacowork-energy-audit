@@ -1,4 +1,4 @@
-"""Сравнение двух самостоятельных серий GigaCowork по заранее заданным тринадцати задачам."""
+"""Сравнение серий RC1, A и B. Каждая использует свой заранее заданный план из тринадцати задач."""
 import argparse
 import hashlib
 import json
@@ -55,6 +55,8 @@ def series(directory, package, *, allow_partial=False):
         tasks[name] = {"seconds":record["seconds"], "exact":audit["exact_body"]["passed"],
                        "extra_file_link_only":extra_file_link(text, bodies[key[0]]),
                        "workbook_passed":physical[key]["passed"] if key in physical else None,
+                       "file_sha256":physical[key]["sha256"] if key in physical else None,
+                       "reply_sha256":record["reply_sha256"],
                        "first_click":audit["first_click_downloaded"],"card":record["attachment_card"]}
     aggregate = data["aggregate"]
     seconds = [r["seconds"] for r in tasks.values()]
@@ -73,14 +75,37 @@ def series(directory, package, *, allow_partial=False):
     return summary, tasks
 
 
+def assert_independent_series(reports):
+    """Отклоняет повторно использованные наблюдаемые карточки и байты, допускает одинаковый корректный текст."""
+    for field in ("card","file_sha256"):
+        seen={}
+        for label,(_,tasks) in reports.items():
+            for slot,run in tasks.items():
+                value=run.get(field)
+                if not value:
+                    continue
+                if value in seen:
+                    raise ValueError(f"{field}: одно наблюдение использовано дважды ({seen[value]}, {label}/{slot}).")
+                seen[value]=f"{label}/{slot}"
+
+
 def compare():
     history = ROOT/"evidence/gigacowork-rc1-complete"
     before, old = series(history,history/"01-agent.zip")
+    recovery_dir=ROOT/"evidence/gigacowork-recovery"
+    immutable_A={"replies.json":"162f672a3e5b7c023a95ae4d2b714c11e5aebddc68b9310954056e6588a5ee62",
+                 "downloads.json":"81cedcbcab44df0d2a30e51d5629b0acf6b61d9b9576683d66de8e0d0863759d"}
+    if any(hashlib.sha256((recovery_dir/name).read_bytes()).hexdigest()!=digest for name,digest in immutable_A.items()):
+        raise ValueError("Полный снимок серии A, зафиксированный до оценки B, изменился.")
+    recovery, middle=series(recovery_dir,CURRENT_PACKAGE)
+    if hashlib.sha256((recovery_dir/"plan.json").read_bytes()).hexdigest() != "eed866bc0fcb8973c739ff8fc27d4a585fa018360c590e22c7ea7d0e47513bd1":
+        raise ValueError("Исходный план серии A изменён.")
+    if hashlib.sha256((ROOT/"evidence/gigacowork/plan.json").read_bytes()).hexdigest() != "924600a9c6b4bd56f8bf4003cf8c441313c7d1d4ad2732036eee3cf34f76bbe5":
+        raise ValueError("Исходный план серии B изменён.")
     after, new = series(ROOT/"evidence/gigacowork",CURRENT_PACKAGE,allow_partial=True)
     if before["agent_zip_sha256"] != RC1_SHA256 or after["agent_zip_sha256"] == RC1_SHA256:
         raise ValueError("Для сравнения нужен RC1 и отличный от него архив новой серии.")
-    if {r["card"] for r in new.values() if r["card"]} & {r["card"] for r in old.values() if r["card"]}:
-        raise ValueError("Карточка прежней серии повторно включена в новую.")
+    assert_independent_series({"RC1":(before,old),"A":(recovery,middle),"B":(after,new)})
     initial=read(ROOT/"evidence/native-rc1-published.json")
     full=read(history/"replies.json")
     by_id={(r["dataset"],r["run"]):r for r in full["runs"]}
@@ -95,8 +120,8 @@ def compare():
             if any(retained[k]!=v for k,v in r.items()):
                 raise ValueError("В полном срезе RC1 изменилось наблюдение, опубликованное ранее.")
     initial_summary={"source_commit":initial["source_commit"],"observed":8,"planned":13,**initial["metrics_at_publication"]}
-    return {"rc1_published":initial_summary,"rc1_completed":before,"current":after,
-            "pairs":[{"task":key,"rc1":old[key],"current":new.get(key),
+    return {"rc1_published":initial_summary,"rc1_completed":before,"recovery_A":recovery,"current":after,
+            "pairs":[{"task":key,"rc1":old[key],"recovery_A":middle[key],"current":new.get(key),
             "delta_seconds":new[key]["seconds"]-old[key]["seconds"] if key in new else None} for key in sorted(old)],
             "source":"Для каждого архива предусмотрены отдельные задачи. Показаны фактически наблюдавшиеся результаты каждого архива."}
 

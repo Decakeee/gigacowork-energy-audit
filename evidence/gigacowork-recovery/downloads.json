@@ -1,0 +1,1459 @@
+{
+  "agent_zip_sha256": "f862c29a6249aba113ec4295907116b06c85e6b4c8aad5b0982e85d699d6e1dd",
+  "source_redownload": {
+    "dataset": "base",
+    "run": 4,
+    "role": "charges",
+    "original_name": "Начисления.xlsx",
+    "name_in_task": "Сверка.xlsx",
+    "download_name": "Сверка (13).xlsx",
+    "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca",
+    "size_bytes": 7683,
+    "matches_original_and_manifest": true
+  },
+  "complete_series": true,
+  "planned_tasks": 13,
+  "expected_tasks": [
+    {
+      "dataset": "base",
+      "run": 1
+    },
+    {
+      "dataset": "base",
+      "run": 2
+    },
+    {
+      "dataset": "base",
+      "run": 3
+    },
+    {
+      "dataset": "base",
+      "run": 4
+    },
+    {
+      "dataset": "monthly",
+      "run": 1
+    },
+    {
+      "dataset": "monthly",
+      "run": 2
+    },
+    {
+      "dataset": "monthly",
+      "run": 3
+    },
+    {
+      "dataset": "stores",
+      "run": 1
+    },
+    {
+      "dataset": "stores",
+      "run": 2
+    },
+    {
+      "dataset": "stores",
+      "run": 3
+    },
+    {
+      "dataset": "winter",
+      "run": 1
+    },
+    {
+      "dataset": "winter",
+      "run": 2
+    },
+    {
+      "dataset": "winter",
+      "run": 3
+    }
+  ],
+  "missing_tasks": [],
+  "collection": [
+    {
+      "dataset": "base",
+      "run": 1,
+      "retrieval": "task_card",
+      "download_name": "Сверка-314adbd374d02e7818c9c09bebb536ec.xlsx",
+      "downloaded_utc": "2026-12-02T20:21:08.931269+00:00",
+      "source_sha256": "fa3257cac4e3a2e0f7cfb7fe38d6110a1958e69ab4d0cac8f09eeff927855e74",
+      "source_bytes": 16140,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "base",
+      "run": 2,
+      "retrieval": "task_card",
+      "download_name": "Сверка-a2f467266e4db291b487d85df7e4c9c9.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:39.963602+00:00",
+      "source_sha256": "bbfc20d20affe090fdf3f7696739180b7d4348cdbe08f9e93130290ac8feb914",
+      "source_bytes": 16138,
+      "download_attempts": 2,
+      "first_click_downloaded": false
+    },
+    {
+      "dataset": "base",
+      "run": 3,
+      "retrieval": "task_card",
+      "download_name": "Сверка-5d246d81be078bb8b3f631338ed1acb5.xlsx",
+      "downloaded_utc": "2026-12-02T20:32:04.266918+00:00",
+      "source_sha256": "50e94e17cca4293d7131d997b3bf5a5d82124063a4f51be17b340b05887b6d3b",
+      "source_bytes": 16138,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "base",
+      "run": 4,
+      "retrieval": "task_card",
+      "download_name": "Сверка-c4f766905cf9db22d05c4b1c34366ea7.xlsx",
+      "downloaded_utc": "2026-12-02T20:18:50.999045+00:00",
+      "source_sha256": "87454a9f0053b6d35b9a09bfb336ebf5812d916a6d40eac7360cefcb8cc8f753",
+      "source_bytes": 16134,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "retrieval": "task_card",
+      "download_name": "Сверка-4b0e0da701691e052166fe1a4028f6e5.xlsx",
+      "downloaded_utc": "2026-12-02T20:20:22.225063+00:00",
+      "source_sha256": "363c07377beb1793bc83aaab6c714ec92e4d3f92a45d0a5be1821790efd9098a",
+      "source_bytes": 15072,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "retrieval": "task_card",
+      "download_name": "Сверка-d30e79992fb735c0b70088bf648fb208.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:42.672585+00:00",
+      "source_sha256": "0d5d07812413486cabc6354665e7f0076186587510d495dde63b83bf2d34b8c7",
+      "source_bytes": 15072,
+      "download_attempts": 2,
+      "first_click_downloaded": false
+    },
+    {
+      "dataset": "monthly",
+      "run": 3,
+      "retrieval": "task_card",
+      "download_name": "Сверка-31a30348ef1a2859f3e2004e9f8dee2f.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:55.988084+00:00",
+      "source_sha256": "a291197ab192f5e0007447fff780ea75daefd70c4a66467fa94b25d7a316856e",
+      "source_bytes": 15071,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "retrieval": "task_card",
+      "download_name": "Сверка-d1c84db554d9bd69c2254e8da5b17ac7.xlsx",
+      "downloaded_utc": "2026-12-02T20:18:13.374181+00:00",
+      "source_sha256": "2dce3cf0d962a5b83bea754f776d637676b19d63587e85b89feba26a0546c482",
+      "source_bytes": 15588,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "retrieval": "task_card",
+      "download_name": "Сверка-17619f2dde764bf64c5875860b0dd9db.xlsx",
+      "downloaded_utc": "2026-12-02T20:21:11.615986+00:00",
+      "source_sha256": "15d5fc2d9b3fd33a107982c3cdeaa172e06d1fd8207db02893f0dc6e368a2401",
+      "source_bytes": 15588,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "stores",
+      "run": 3,
+      "retrieval": "task_card",
+      "download_name": "Сверка-9c8d0e9430e79c6f44bc8d3ca5dcc462.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:53.469033+00:00",
+      "source_sha256": "e41c0ceead4d750b3337081b57a3d23ca37097e40129c20ca835e53fb65f02c0",
+      "source_bytes": 15587,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "winter",
+      "run": 1,
+      "retrieval": "task_card",
+      "download_name": "Сверка-2dbc1e361fc860b5ac5db9503371d0e5.xlsx",
+      "downloaded_utc": "2026-12-02T20:18:11.313267+00:00",
+      "source_sha256": "feb66e831abb429918e3d96e678393f4567f8d81e8d435a701774cc66e801aa7",
+      "source_bytes": 16583,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "retrieval": "task_card",
+      "download_name": "Сверка-800afc7e9186813df9f201e86eeff27d.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:39.021108+00:00",
+      "source_sha256": "c63b98caf27913e7f38277d28a447b7808b2ace15630db1933f220aa1bc905e3",
+      "source_bytes": 16582,
+      "download_attempts": 2,
+      "first_click_downloaded": false
+    },
+    {
+      "dataset": "winter",
+      "run": 3,
+      "retrieval": "task_card",
+      "download_name": "Сверка-a9b9f65913110270667bb448e462ddd0.xlsx",
+      "downloaded_utc": "2026-12-02T20:31:51.304067+00:00",
+      "source_sha256": "b55f8ac852efa9e0272634ed3dd2f4582fa86d7e6541667456e88459ee80c5dd",
+      "source_bytes": 16583,
+      "download_attempts": 1,
+      "first_click_downloaded": true
+    }
+  ],
+  "reply_checks": [
+    {
+      "dataset": "base",
+      "run": 1,
+      "ui_seconds": 44,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "base",
+      "run": 2,
+      "ui_seconds": 24,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 2,
+      "first_click_downloaded": false,
+      "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "base",
+      "run": 3,
+      "ui_seconds": 35,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "base",
+      "run": 4,
+      "ui_seconds": 23,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "ui_seconds": 26,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "ui_seconds": 30,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "stores",
+      "run": 3,
+      "ui_seconds": 29,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "ui_seconds": 25,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "ui_seconds": 33,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 2,
+      "first_click_downloaded": false,
+      "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "monthly",
+      "run": 3,
+      "ui_seconds": 24,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "winter",
+      "run": 1,
+      "ui_seconds": 36,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "ui_seconds": 26,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 2,
+      "first_click_downloaded": false,
+      "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    },
+    {
+      "dataset": "winter",
+      "run": 3,
+      "ui_seconds": 35,
+      "first_card_download": true,
+      "without_confirmation": true,
+      "direct_without_confirmation": true,
+      "download_attempts": 1,
+      "first_click_downloaded": true,
+      "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+      "exact_body": {
+        "passed": true,
+        "variants": 6,
+        "matched_variant": "compare_plan/verify_source",
+        "closest_variant": "compare_plan/verify_source",
+        "first_difference": null
+      },
+      "native_filename": true,
+      "first_response_card": true,
+      "confirmation_count": 0,
+      "strict_template_passed": true,
+      "strict_errors": [],
+      "deviation_example_passed": true,
+      "registry_example_passed": true
+    }
+  ],
+  "runs": [
+    {
+      "dataset": "base",
+      "run": 1,
+      "file": "base/run-1/Сверка.xlsx",
+      "ui_seconds": 44,
+      "input_passport": {
+        "charges": {
+          "name": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        },
+        "stores": {
+          "name": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        }
+      },
+      "reply": {
+        "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "fa3257cac4e3a2e0f7cfb7fe38d6110a1958e69ab4d0cac8f09eeff927855e74",
+      "bytes": 16140,
+      "counts": {
+        "rows": 28,
+        "normal": 8,
+        "exceeded": 5,
+        "exceptions": 4,
+        "questions": 11
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 692,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:19:57Z"
+      }
+    },
+    {
+      "dataset": "base",
+      "run": 2,
+      "file": "base/run-2/Сверка.xlsx",
+      "ui_seconds": 24,
+      "input_passport": {
+        "charges": {
+          "name": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        },
+        "stores": {
+          "name": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        }
+      },
+      "reply": {
+        "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "bbfc20d20affe090fdf3f7696739180b7d4348cdbe08f9e93130290ac8feb914",
+      "bytes": 16138,
+      "counts": {
+        "rows": 28,
+        "normal": 8,
+        "exceeded": 5,
+        "exceptions": 4,
+        "questions": 11
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 692,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:21:12Z"
+      }
+    },
+    {
+      "dataset": "base",
+      "run": 3,
+      "file": "base/run-3/Сверка.xlsx",
+      "ui_seconds": 35,
+      "input_passport": {
+        "charges": {
+          "name": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        },
+        "stores": {
+          "name": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        }
+      },
+      "reply": {
+        "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "50e94e17cca4293d7131d997b3bf5a5d82124063a4f51be17b340b05887b6d3b",
+      "bytes": 16138,
+      "counts": {
+        "rows": 28,
+        "normal": 8,
+        "exceeded": 5,
+        "exceptions": 4,
+        "questions": 11
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 692,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:31:23Z"
+      }
+    },
+    {
+      "dataset": "base",
+      "run": 4,
+      "file": "base/run-4/Сверка.xlsx",
+      "ui_seconds": 23,
+      "input_passport": {
+        "charges": {
+          "name": "Сверка.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        },
+        "stores": {
+          "name": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        }
+      },
+      "reply": {
+        "sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "87454a9f0053b6d35b9a09bfb336ebf5812d916a6d40eac7360cefcb8cc8f753",
+      "bytes": 16134,
+      "counts": {
+        "rows": 28,
+        "normal": 8,
+        "exceeded": 5,
+        "exceptions": 4,
+        "questions": 11
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 692,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:17:58Z"
+      }
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "file": "stores/run-1/Сверка.xlsx",
+      "ui_seconds": 26,
+      "input_passport": {
+        "charges": {
+          "name": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "reply": {
+        "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "2dce3cf0d962a5b83bea754f776d637676b19d63587e85b89feba26a0546c482",
+      "bytes": 15588,
+      "counts": {
+        "rows": 25,
+        "normal": 11,
+        "exceeded": 4,
+        "exceptions": 3,
+        "questions": 7
+      },
+      "score": {
+        "exact": 25,
+        "total": 25,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 597,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:17:41Z"
+      }
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "file": "stores/run-2/Сверка.xlsx",
+      "ui_seconds": 30,
+      "input_passport": {
+        "charges": {
+          "name": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "reply": {
+        "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "15d5fc2d9b3fd33a107982c3cdeaa172e06d1fd8207db02893f0dc6e368a2401",
+      "bytes": 15588,
+      "counts": {
+        "rows": 25,
+        "normal": 11,
+        "exceeded": 4,
+        "exceptions": 3,
+        "questions": 7
+      },
+      "score": {
+        "exact": 25,
+        "total": 25,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 597,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:20:09Z"
+      }
+    },
+    {
+      "dataset": "stores",
+      "run": 3,
+      "file": "stores/run-3/Сверка.xlsx",
+      "ui_seconds": 29,
+      "input_passport": {
+        "charges": {
+          "name": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "reply": {
+        "sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "e41c0ceead4d750b3337081b57a3d23ca37097e40129c20ca835e53fb65f02c0",
+      "bytes": 15587,
+      "counts": {
+        "rows": 25,
+        "normal": 11,
+        "exceeded": 4,
+        "exceptions": 3,
+        "questions": 7
+      },
+      "score": {
+        "exact": 25,
+        "total": 25,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 597,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:31:26Z"
+      }
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "file": "monthly/run-1/Сверка.xlsx",
+      "ui_seconds": 25,
+      "input_passport": {
+        "charges": {
+          "name": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "reply": {
+        "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "363c07377beb1793bc83aaab6c714ec92e4d3f92a45d0a5be1821790efd9098a",
+      "bytes": 15072,
+      "counts": {
+        "rows": 22,
+        "normal": 13,
+        "exceeded": 1,
+        "exceptions": 3,
+        "questions": 5
+      },
+      "score": {
+        "exact": 22,
+        "total": 22,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 523,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:19:09Z"
+      }
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "file": "monthly/run-2/Сверка.xlsx",
+      "ui_seconds": 33,
+      "input_passport": {
+        "charges": {
+          "name": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "reply": {
+        "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "0d5d07812413486cabc6354665e7f0076186587510d495dde63b83bf2d34b8c7",
+      "bytes": 15072,
+      "counts": {
+        "rows": 22,
+        "normal": 13,
+        "exceeded": 1,
+        "exceptions": 3,
+        "questions": 5
+      },
+      "score": {
+        "exact": 22,
+        "total": 22,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 523,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:21:17Z"
+      }
+    },
+    {
+      "dataset": "monthly",
+      "run": 3,
+      "file": "monthly/run-3/Сверка.xlsx",
+      "ui_seconds": 24,
+      "input_passport": {
+        "charges": {
+          "name": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "norms": {
+          "name": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "stores": {
+          "name": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "reply": {
+        "sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "a291197ab192f5e0007447fff780ea75daefd70c4a66467fa94b25d7a316856e",
+      "bytes": 15071,
+      "counts": {
+        "rows": 22,
+        "normal": 13,
+        "exceeded": 1,
+        "exceptions": 3,
+        "questions": 5
+      },
+      "score": {
+        "exact": 22,
+        "total": 22,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 523,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:31:31Z"
+      }
+    },
+    {
+      "dataset": "winter",
+      "run": 1,
+      "file": "winter/run-1/Сверка.xlsx",
+      "ui_seconds": 36,
+      "input_passport": {
+        "charges": {
+          "name": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "stores": {
+          "name": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "reply": {
+        "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "feb66e831abb429918e3d96e678393f4567f8d81e8d435a701774cc66e801aa7",
+      "bytes": 16583,
+      "counts": {
+        "rows": 28,
+        "normal": 7,
+        "exceeded": 8,
+        "exceptions": 4,
+        "questions": 9
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 678,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:17:15Z"
+      }
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "file": "winter/run-2/Сверка.xlsx",
+      "ui_seconds": 26,
+      "input_passport": {
+        "charges": {
+          "name": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "stores": {
+          "name": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "reply": {
+        "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "c63b98caf27913e7f38277d28a447b7808b2ace15630db1933f220aa1bc905e3",
+      "bytes": 16582,
+      "counts": {
+        "rows": 28,
+        "normal": 7,
+        "exceeded": 8,
+        "exceptions": 4,
+        "questions": 9
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 678,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:21:10Z"
+      }
+    },
+    {
+      "dataset": "winter",
+      "run": 3,
+      "file": "winter/run-3/Сверка.xlsx",
+      "ui_seconds": 35,
+      "input_passport": {
+        "charges": {
+          "name": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "norms": {
+          "name": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "stores": {
+          "name": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "reply": {
+        "sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "exact_body": {
+          "passed": true,
+          "variants": 6,
+          "matched_variant": "compare_plan/verify_source",
+          "closest_variant": "compare_plan/verify_source",
+          "first_difference": null
+        },
+        "native_filename": true,
+        "first_response_card": true,
+        "confirmation_count": 0,
+        "strict_template_passed": true,
+        "strict_errors": [],
+        "deviation_example_passed": true,
+        "registry_example_passed": true
+      },
+      "passed": true,
+      "sha256": "b55f8ac852efa9e0272634ed3dd2f4582fa86d7e6541667456e88459ee80c5dd",
+      "bytes": 16583,
+      "counts": {
+        "rows": 28,
+        "normal": 7,
+        "exceeded": 8,
+        "exceptions": 4,
+        "questions": 9
+      },
+      "score": {
+        "exact": 28,
+        "total": 28,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+        "schema_errors": [],
+        "source_lines_with_errors": []
+      },
+      "replay": {
+        "passed": true,
+        "checked_cells": 678,
+        "difference_count": 0,
+        "differences": []
+      },
+      "package": {
+        "parts": 15,
+        "matches_synthetic_package": true,
+        "documented_export_changes": [],
+        "workbook_created_utc": "2026-12-02T20:30:43Z"
+      }
+    }
+  ],
+  "aggregate": {
+    "workbooks": 13,
+    "task_card_downloads": 13,
+    "workbooks_passed": 13,
+    "workbooks_failed": 0,
+    "recovered_downloads": 0,
+    "strict_replies_passed": 13,
+    "exact_bodies_passed": 13,
+    "first_response_cards": 13,
+    "first_card_downloads": 13,
+    "download_attempts": 16,
+    "first_click_downloads": 10,
+    "no_confirmations": 13,
+    "direct_without_confirmation": 13,
+    "body_first_card_without_confirmation": 13,
+    "full_first_attempt_passed": 10,
+    "deviation_examples_passed": 13,
+    "registry_examples_passed": 13,
+    "ui_within_60_seconds": 13,
+    "exact_rows_across_runs": 337,
+    "total_rows_across_runs": 337,
+    "replayed_cells": 8162,
+    "counts_across_runs": {
+      "rows": 337,
+      "normal": 125,
+      "exceeded": 59,
+      "exceptions": 46,
+      "questions": 107
+    }
+  }
+}

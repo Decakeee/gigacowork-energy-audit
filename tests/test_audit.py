@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -156,6 +157,8 @@ class AuditTests(unittest.TestCase):
             self.assertIn("SKILL.md", inner.namelist())
             inner.extractall(skill)
         with ZipFile(ROOT / "submission/02-test-data.zip") as data:
+            self.assertCountEqual(data.namelist(), ["Вход/Магазины.xlsx", "Вход/Начисления.xlsx",
+                                  "Вход/Нормативы.xlsx", "Эталон.xlsx", "generate.py"])
             data.extractall(datasets)
 
         # Процесс видит только установленный навык и зависимости интерпретатора.
@@ -168,6 +171,9 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             return result.stdout
 
+        for name in ("Магазины", "Месяц"):
+            shutil.copytree(ROOT / "fixtures" / name / "Вход", datasets / name / "Вход")
+            shutil.copyfile(ROOT / "fixtures" / name / "Эталон.xlsx", datasets / name / "Эталон.xlsx")
         for folder in (datasets, datasets / "Магазины", datasets / "Месяц"):
             with self.subTest(dataset=folder.name):
                 out = Path("Готовые отчёты") / folder.name

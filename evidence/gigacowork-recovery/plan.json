@@ -1,0 +1,256 @@
+{
+  "series": "v1.6.0-final",
+  "recorded_utc": "2026-12-02T17:34:24+00:00",
+  "text": "",
+  "slots": [
+    {
+      "dataset": "base",
+      "run": 1,
+      "inputs": {
+        "Магазины.xlsx": {
+          "in_task": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        },
+        "Начисления.xlsx": {
+          "in_task": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        }
+      },
+      "gold_sha256": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    },
+    {
+      "dataset": "stores",
+      "run": 1,
+      "inputs": {
+        "Операции.xlsx": {
+          "in_task": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "gold_sha256": "03a56953a5335ca7becd2dd208c88439a2ac29bd900f17ae17541fcb9e3b2264"
+    },
+    {
+      "dataset": "monthly",
+      "run": 1,
+      "inputs": {
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "Счета.xlsx": {
+          "in_task": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "gold_sha256": "05807fc5d64d8dc6b0545d1e38dc6602bd1761501d5f90d0741a3e92ea61954c"
+    },
+    {
+      "dataset": "winter",
+      "run": 1,
+      "inputs": {
+        "Документы.xlsx": {
+          "in_task": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "Справочник.xlsx": {
+          "in_task": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "gold_sha256": "a43b6d45f227531264a5842bfdfb46675e0d8e04359d3563a55f25654376695f"
+    },
+    {
+      "dataset": "base",
+      "run": 2,
+      "inputs": {
+        "Магазины.xlsx": {
+          "in_task": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        },
+        "Начисления.xlsx": {
+          "in_task": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        }
+      },
+      "gold_sha256": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    },
+    {
+      "dataset": "stores",
+      "run": 2,
+      "inputs": {
+        "Операции.xlsx": {
+          "in_task": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "gold_sha256": "03a56953a5335ca7becd2dd208c88439a2ac29bd900f17ae17541fcb9e3b2264"
+    },
+    {
+      "dataset": "monthly",
+      "run": 2,
+      "inputs": {
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "Счета.xlsx": {
+          "in_task": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "gold_sha256": "05807fc5d64d8dc6b0545d1e38dc6602bd1761501d5f90d0741a3e92ea61954c"
+    },
+    {
+      "dataset": "winter",
+      "run": 2,
+      "inputs": {
+        "Документы.xlsx": {
+          "in_task": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "Справочник.xlsx": {
+          "in_task": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "gold_sha256": "a43b6d45f227531264a5842bfdfb46675e0d8e04359d3563a55f25654376695f"
+    },
+    {
+      "dataset": "base",
+      "run": 3,
+      "inputs": {
+        "Магазины.xlsx": {
+          "in_task": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        },
+        "Начисления.xlsx": {
+          "in_task": "Начисления.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        }
+      },
+      "gold_sha256": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    },
+    {
+      "dataset": "stores",
+      "run": 3,
+      "inputs": {
+        "Операции.xlsx": {
+          "in_task": "Операции.xlsx",
+          "sha256": "9295a2876409b907805f785f8f78fa32c89ea3a71e01e0e539b195c6af585665"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "ec5bd4e6dd51c43cae4fafcec2f0602a9cf41b2ac1c776567e504681f2a6c6d6"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "e4dcda403e007008c8120ba02df94c19d200d5110f8411a97e1a5ea78609c0a8"
+        }
+      },
+      "gold_sha256": "03a56953a5335ca7becd2dd208c88439a2ac29bd900f17ae17541fcb9e3b2264"
+    },
+    {
+      "dataset": "monthly",
+      "run": 3,
+      "inputs": {
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "6eb83340df85c678399c87ae5c1d6d71941df3a0493318d328f059711061651a"
+        },
+        "Счета.xlsx": {
+          "in_task": "Счета.xlsx",
+          "sha256": "018c7f18428767ab0e4b092cf62bac159cd14f9faa6602e1fd659b527d666e74"
+        },
+        "Точки.xlsx": {
+          "in_task": "Точки.xlsx",
+          "sha256": "164c23591ce167336a04fa814c42c84be1560ff79f4063f6ce9d6f7401fa4d2c"
+        }
+      },
+      "gold_sha256": "05807fc5d64d8dc6b0545d1e38dc6602bd1761501d5f90d0741a3e92ea61954c"
+    },
+    {
+      "dataset": "winter",
+      "run": 3,
+      "inputs": {
+        "Документы.xlsx": {
+          "in_task": "Документы.xlsx",
+          "sha256": "d2614bd254bab4e4a1bc03abce63b48ca07891c5b9143d1aeb4516cf56a29970"
+        },
+        "Планы.xlsx": {
+          "in_task": "Планы.xlsx",
+          "sha256": "d57bcb679c3f684387896627a4f7bf6e0970c6560be3e1f8668749e5b4ad6891"
+        },
+        "Справочник.xlsx": {
+          "in_task": "Справочник.xlsx",
+          "sha256": "6393b384a166cc2d93640f3de456c1c517462f955b65b95b23228f7b6eeecdbb"
+        }
+      },
+      "gold_sha256": "a43b6d45f227531264a5842bfdfb46675e0d8e04359d3563a55f25654376695f"
+    },
+    {
+      "dataset": "base",
+      "run": 4,
+      "inputs": {
+        "Магазины.xlsx": {
+          "in_task": "Магазины.xlsx",
+          "sha256": "f2265eba3dbf6137a30b6f1314cbe6eb77e49ec415d1e1853d6aea06c1ae53bb"
+        },
+        "Начисления.xlsx": {
+          "in_task": "Сверка.xlsx",
+          "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca"
+        },
+        "Нормативы.xlsx": {
+          "in_task": "Нормативы.xlsx",
+          "sha256": "1e96ae433d350979b4b81172f544d7231470b75618cba4bf74b7508b474f8572"
+        }
+      },
+      "gold_sha256": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    }
+  ],
+  "baseline_tag": "v1.6.0-rc.1",
+  "baseline_zip_sha256": "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
+}

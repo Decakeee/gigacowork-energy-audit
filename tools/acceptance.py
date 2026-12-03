@@ -5,17 +5,24 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from contextlib import closing
+from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from chat_audit import reply_errors
 from exact_reply import exact_body
 from native_delivery import click_outcome, native_filename
 from verify import ROOT, content, passes_workbook, score
+from replay import ROLES, retrieve
+from inputs import read_input
+from provenance import manifest, sha256
 
 MANIFEST = "набор.json"
 
 
-def snapshot(dataset):
+def snapshot(dataset, config=None):
     """Фиксирует байты входных книг и эталона до выдачи задания оператору."""
     inputs = sorted((dataset/"Вход").glob("*.xlsx"))
     if len(inputs) != 3:
@@ -27,6 +34,8 @@ def snapshot(dataset):
             for block in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(block)
         hashes[path.relative_to(dataset).as_posix()] = digest.hexdigest()
+    if config is not None:
+        hashes["Параметры расчёта"] = sha256(config.read_bytes())
     return {"version": 1, "sha256": hashes}
 
 
@@ -36,8 +45,8 @@ def datasets(blind):
     return {"base": ROOT/"fixtures", "stores": ROOT/"fixtures/Магазины", "monthly": ROOT/"fixtures/Месяц"}
 
 
-def prepare(folder, sets):
-    manifests = {group: snapshot(dataset) for group, dataset in sets.items()}
+def prepare(folder, sets, config=None):
+    manifests = {group: snapshot(dataset, config) for group, dataset in sets.items()}
     folder.mkdir(parents=True, exist_ok=False)
     for group in sets:
         (folder/group).mkdir()
@@ -61,7 +70,20 @@ def elapsed(form):
     return (end-start).total_seconds()
 
 
-def inspect(task, dataset, used_ids):
+def expected_manifest(dataset, config):
+    sources = {}
+    for path in sorted((dataset / "Вход").glob("*.xlsx")):
+        raw = path.read_bytes()
+        role, _ = read_input(path, content=raw)
+        if role in sources:
+            raise ValueError(f"Две входные книги имеют роль «{ROLES[role]}».")
+        sources[role] = {"name": path.name, "sha256": sha256(raw)}
+    if sources.keys() != ROLES.keys():
+        raise ValueError("Для сверки паспорта нужны три разные роли входных книг.")
+    return manifest(sources, config.read_bytes())
+
+
+def inspect(task, dataset, used_ids, expected):
     form = json.loads((task/"наблюдение.json").read_text(encoding="utf-8-sig"))
     identity = form["task_id"].strip() if isinstance(form["task_id"], str) else ""
     errors = []
@@ -78,9 +100,19 @@ def inspect(task, dataset, used_ids):
     if not 0 < seconds <= 60:
         errors.append("Время вне интервала (0; 60] секунд.")
     reference = dataset/"Эталон.xlsx"
-    result = score(task/"Сверка.xlsx", reference)
-    if not passes_workbook(result):
-        errors.append("Файл расходится с требованиями к схеме, точности или пропускам.")
+    result, origin_ok = None, False
+    report = task / "Сверка.xlsx"
+    try:
+        result = score(report, reference)
+        if not passes_workbook(result):
+            errors.append("Файл расходится с требованиями к схеме, точности или пропускам.")
+        with closing(load_workbook(report, read_only=True)) as book:
+            supplied = retrieve(book)
+        origin_ok = expected is not None and supplied == expected
+        if not origin_ok:
+            errors.append("Паспорт отчёта расходится с входными книгами, редакцией ядра или параметрами.")
+    except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError, ParseError) as exc:
+        errors.append(f"Не удалось подтвердить книгу и её паспорт: {exc}")
     reply = (task/"ответ.txt").read_bytes().decode("utf-8-sig")
     sheets = content(reference)
     exact = exact_body(reply, sheets, "card")
@@ -99,10 +131,11 @@ def inspect(task, dataset, used_ids):
             errors.append("Получение книги на диск первым кликом не подтверждено.")
     except ValueError as exc:
         errors.append(str(exc))
-    return {"seconds": seconds, "errors": errors, "workbook": result, "exact_body": exact, **clicks}
+    return {"seconds": seconds, "errors": errors, "workbook": result,
+            "provenance_passed": origin_ok, "exact_body": exact, **clicks}
 
 
-def review(folder, sets):
+def review(folder, sets, config=None):
     groups, used = {}, set()
     for group, dataset in sets.items():
         manifest_path = folder/group/MANIFEST
@@ -111,7 +144,7 @@ def review(folder, sets):
         if manifest_path.exists():
             try:
                 before = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-                after = snapshot(dataset)
+                after = snapshot(dataset, config)
                 unchanged = before == after
                 if not unchanged:
                     changed = sorted(name for name in set(before["sha256"]) | set(after["sha256"])
@@ -120,14 +153,21 @@ def review(folder, sets):
             except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
                 unchanged = False
                 input_errors.append(f"Не удалось подтвердить исходный набор: {exc}")
+        else:
+            input_errors.append("Отсутствует исходный слепок набора.")
+        try:
+            expected = expected_manifest(dataset, config or ROOT / "skill/references/thresholds.json")
+        except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError, ParseError) as exc:
+            expected = None
+            input_errors.append(f"Не удалось вычислить паспорт по исходным файлам: {exc}")
         runs = []
         for i in range(1,4):
             try:
-                run = inspect(folder/group/f"run-{i}", dataset, used)
+                run = inspect(folder/group/f"run-{i}", dataset, used, expected)
             except (OSError, ValueError, TypeError, KeyError, SyntaxError, BadZipFile) as exc:
                 run = {"errors":[f"Не удалось прочитать материалы: {exc}"]}
             runs.append(run)
-        hashes = [r["workbook"]["sha256"] for r in runs if "workbook" in r]
+        hashes = [r["workbook"]["sha256"] for r in runs if r.get("workbook")]
         stable = len(hashes) == 3 and len(set(hashes)) == 1
         groups[group] = {"consistent":stable, "dataset_unchanged":unchanged, "dataset_errors":input_errors,
                          "passed":stable and not input_errors and all(not r["errors"] for r in runs), "runs":runs}
@@ -140,11 +180,12 @@ if __name__ == "__main__":
     mode.add_argument("--init",type=Path,help="Создать новый каталог для наблюдений")
     mode.add_argument("--check",type=Path,help="Проверить книги, чат и наблюдения")
     p.add_argument("--blind",type=Path,help="Отдельный путь к закрытым Вход/ и Эталон.xlsx заказчика")
+    p.add_argument("--config", type=Path, help="Согласованный файл параметров для проверки паспорта")
     args = p.parse_args()
     if args.init:
-        prepare(args.init,datasets(args.blind))
+        prepare(args.init,datasets(args.blind),args.config)
     else:
-        report = review(args.check,datasets(args.blind))
+        report = review(args.check,datasets(args.blind),args.config)
         out = args.check/"результат-проверки.json"
         out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(f"Техническая проверка: {report['technical_pass']}. Подробности: {out}")

@@ -1,0 +1,81 @@
+[
+  {
+    "dataset": "base",
+    "run": 1,
+    "submitted_utc": "2026-12-03T09:54:55.244Z",
+    "clicked_utc": "2026-12-03T09:55:43.544Z"
+  },
+  {
+    "dataset": "stores",
+    "run": 1,
+    "submitted_utc": "2026-12-03T09:56:16.981Z",
+    "clicked_utc": "2026-12-03T09:57:18.945Z"
+  },
+  {
+    "dataset": "monthly",
+    "run": 1,
+    "submitted_utc": "2026-12-03T09:57:45.930Z",
+    "clicked_utc": "2026-12-03T09:58:21.631Z"
+  },
+  {
+    "dataset": "winter",
+    "run": 1,
+    "submitted_utc": "2026-12-03T09:58:49.393Z",
+    "clicked_utc": "2026-12-03T09:59:16.796Z"
+  },
+  {
+    "dataset": "base",
+    "run": 2,
+    "submitted_utc": "2026-12-03T09:59:59.307Z",
+    "clicked_utc": "2026-12-03T10:00:39.328Z"
+  },
+  {
+    "dataset": "stores",
+    "run": 2,
+    "submitted_utc": "2026-12-03T10:01:11.691Z",
+    "clicked_utc": "2026-12-03T10:02:15.388Z"
+  },
+  {
+    "dataset": "monthly",
+    "run": 2,
+    "submitted_utc": "2026-12-03T10:02:39.605Z",
+    "clicked_utc": "2026-12-03T10:03:13.861Z"
+  },
+  {
+    "dataset": "winter",
+    "run": 2,
+    "submitted_utc": "2026-12-03T10:03:47.282Z",
+    "clicked_utc": "2026-12-03T10:04:21.806Z"
+  },
+  {
+    "dataset": "base",
+    "run": 3,
+    "submitted_utc": "2026-12-03T10:04:42.015Z",
+    "clicked_utc": "2026-12-03T10:05:21.700Z"
+  },
+  {
+    "dataset": "stores",
+    "run": 3,
+    "submitted_utc": null,
+    "clicked_utc": null,
+    "observed_finished_utc": "2026-12-03T11:20:10.9255825Z"
+  },
+  {
+    "dataset": "monthly",
+    "run": 3,
+    "submitted_utc": "2026-12-03T11:20:51.305Z",
+    "clicked_utc": "2026-12-03T11:21:58.541Z"
+  },
+  {
+    "dataset": "winter",
+    "run": 3,
+    "submitted_utc": "2026-12-03T11:22:32.000Z",
+    "clicked_utc": "2026-12-03T11:23:20.120Z"
+  },
+  {
+    "dataset": "base",
+    "run": 4,
+    "submitted_utc": "2026-12-03T11:23:42.680Z",
+    "clicked_utc": "2026-12-03T11:24:35.781Z"
+  }
+]

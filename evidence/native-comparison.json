@@ -26,77 +26,41 @@
     "direct_without_confirmation": 13,
     "full_first_attempt_passed": 5
   },
+  "recovery_A": {
+    "agent_zip_sha256": "f862c29a6249aba113ec4295907116b06c85e6b4c8aad5b0982e85d699d6e1dd",
+    "tasks": 13,
+    "planned": 13,
+    "complete_series": true,
+    "missing_tasks": [],
+    "median_seconds": 29,
+    "maximum_seconds": 44,
+    "within_60_seconds": 13,
+    "exact_bodies": 13,
+    "extra_file_link_only": 0,
+    "workbooks": 13,
+    "workbooks_passed": 13,
+    "workbooks_failed": 0,
+    "first_click_downloads": 10,
+    "direct_without_confirmation": 13,
+    "full_first_attempt_passed": 10
+  },
   "current": {
     "agent_zip_sha256": "f862c29a6249aba113ec4295907116b06c85e6b4c8aad5b0982e85d699d6e1dd",
-    "tasks": 0,
+    "tasks": 13,
     "planned": 13,
-    "complete_series": false,
-    "missing_tasks": [
-      {
-        "dataset": "base",
-        "run": 1
-      },
-      {
-        "dataset": "base",
-        "run": 2
-      },
-      {
-        "dataset": "base",
-        "run": 3
-      },
-      {
-        "dataset": "base",
-        "run": 4
-      },
-      {
-        "dataset": "monthly",
-        "run": 1
-      },
-      {
-        "dataset": "monthly",
-        "run": 2
-      },
-      {
-        "dataset": "monthly",
-        "run": 3
-      },
-      {
-        "dataset": "stores",
-        "run": 1
-      },
-      {
-        "dataset": "stores",
-        "run": 2
-      },
-      {
-        "dataset": "stores",
-        "run": 3
-      },
-      {
-        "dataset": "winter",
-        "run": 1
-      },
-      {
-        "dataset": "winter",
-        "run": 2
-      },
-      {
-        "dataset": "winter",
-        "run": 3
-      }
-    ],
-    "median_seconds": null,
-    "maximum_seconds": null,
-    "within_60_seconds": 0,
-    "not_started_reason": "При попытке импорта нового навыка интерфейс GigaCowork показал сообщение о технических работах.",
-    "exact_bodies": 0,
+    "complete_series": true,
+    "missing_tasks": [],
+    "median_seconds": 29,
+    "maximum_seconds": 40,
+    "within_60_seconds": 13,
+    "exact_bodies": 13,
     "extra_file_link_only": 0,
-    "workbooks": 0,
-    "workbooks_passed": 0,
+    "workbooks": 13,
+    "workbooks_passed": 13,
     "workbooks_failed": 0,
-    "first_click_downloads": 0,
-    "direct_without_confirmation": 0,
-    "full_first_attempt_passed": 0
+    "first_click_downloads": 12,
+    "direct_without_confirmation": 13,
+    "full_first_attempt_passed": 12
   },
   "pairs": [
     {
@@ -106,11 +70,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "0af47164df429859329aa8b25966684e841f95624a5706843680470775b66cf5",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
         "first_click": false,
         "card": "Сверка-29e1dd5837f84ae7e0fb0acfa1850626.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 44,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "fa3257cac4e3a2e0f7cfb7fe38d6110a1958e69ab4d0cac8f09eeff927855e74",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-314adbd374d02e7818c9c09bebb536ec.xlsx"
+      },
+      "current": {
+        "seconds": 35,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "4b3bae364cc09ad133a5133d9f1c82a3d7476a442bf734a3462db13b68a257a7",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-ca1cff08aa464e809cc73aa02add7690.xlsx"
+      },
+      "delta_seconds": -39
     },
     {
       "task": "base/2",
@@ -119,11 +104,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "dbddce8354dadfcfc5eab997e53fc714f6376307447da87fc9a6f359eaf76667",
+        "reply_sha256": "751f370e6edd98d21408b04cb7327aa33f81542e4ccb51a9158c5676ddb57fe3",
         "first_click": true,
         "card": "Сверка-aaa6f59bc0b9bc4216501864e71c2cbf.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 24,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "bbfc20d20affe090fdf3f7696739180b7d4348cdbe08f9e93130290ac8feb914",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": false,
+        "card": "Сверка-a2f467266e4db291b487d85df7e4c9c9.xlsx"
+      },
+      "current": {
+        "seconds": 29,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "b6537121fb805d386a70b9f120227ed59649412ab3796046c675d6d46ba082c5",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-9495db509702a7fbc641ef8b41f5b587.xlsx"
+      },
+      "delta_seconds": -26
     },
     {
       "task": "base/3",
@@ -132,11 +138,32 @@
         "exact": false,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "b33ab0863348a011df5af64f0ab0395aecbc5bcede504e1bfd3fcd7fac23b1f5",
+        "reply_sha256": "676173a660af94029ed183d0a51240d1b5258419c7af434152546a89ee0182a0",
         "first_click": true,
         "card": "Сверка-42af4743f692617f1ca185b3af971836.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 35,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "50e94e17cca4293d7131d997b3bf5a5d82124063a4f51be17b340b05887b6d3b",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-5d246d81be078bb8b3f631338ed1acb5.xlsx"
+      },
+      "current": {
+        "seconds": 22,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "6daefc41686ef8db100b79da17a38284f56428ffbdb0ee0d6fd3931db0cb1715",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-2cda4e0ff84d61b930ca3669fb817750.xlsx"
+      },
+      "delta_seconds": -30
     },
     {
       "task": "base/4",
@@ -145,11 +172,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "bd04e1902e418d2dd0ed2fc7f87364331d859e8ef91e8b36f8d33b0c00424b15",
+        "reply_sha256": "751f370e6edd98d21408b04cb7327aa33f81542e4ccb51a9158c5676ddb57fe3",
         "first_click": true,
         "card": "Сверка-aad3bec57402003ca9c680efc55d8ded.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 23,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "87454a9f0053b6d35b9a09bfb336ebf5812d916a6d40eac7360cefcb8cc8f753",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": true,
+        "card": "Сверка-c4f766905cf9db22d05c4b1c34366ea7.xlsx"
+      },
+      "current": {
+        "seconds": 20,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "5cf0816be8b6e0660c2ad0a3fd6efbbbe223d32c404f8aee6c5d9327614f984e",
+        "reply_sha256": "7894a297c39bf7488aed7b43ffcf50314001dcf0f5fb9652b6808a9db62b03fd",
+        "first_click": false,
+        "card": "Сверка-11d90c1f37d4d5787e8d16fffdfc9d28.xlsx"
+      },
+      "delta_seconds": -62
     },
     {
       "task": "monthly/1",
@@ -158,11 +206,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "d5c38aae3266f3f2610b4d24868db46f2d3ce88b895689754d91c64d721a6d15",
+        "reply_sha256": "40366cb88e4117fb2abfbba6f2bfb90b6d806d87cbb6677d4d4629cd3ae11119",
         "first_click": true,
         "card": "Сверка-70353cb18e769c43fe938a60d57acc91.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 25,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "363c07377beb1793bc83aaab6c714ec92e4d3f92a45d0a5be1821790efd9098a",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": true,
+        "card": "Сверка-4b0e0da701691e052166fe1a4028f6e5.xlsx"
+      },
+      "current": {
+        "seconds": 40,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "46ef0e0e1a1784002fb3d1e2b0002f873882f7149cd479587ee6c92aa8ea6037",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": true,
+        "card": "Сверка-a11eebf3248f402fe0cea5940036cc58.xlsx"
+      },
+      "delta_seconds": -8
     },
     {
       "task": "monthly/2",
@@ -171,11 +240,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "f30e8415860e73748e92e0ec036faabfd10ff819f662d3ba5fd8b7af3ac751ee",
+        "reply_sha256": "40366cb88e4117fb2abfbba6f2bfb90b6d806d87cbb6677d4d4629cd3ae11119",
         "first_click": true,
         "card": "Сверка-1ae010afd0a8cd8fd397e57c3d470b7b.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 33,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "0d5d07812413486cabc6354665e7f0076186587510d495dde63b83bf2d34b8c7",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": false,
+        "card": "Сверка-d30e79992fb735c0b70088bf648fb208.xlsx"
+      },
+      "current": {
+        "seconds": 27,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "8d1c9b5c8e60138f63fc10fc432c4ffa47710c1aee95bb647d9fc287ecefed35",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": true,
+        "card": "Сверка-588268dfe86a0a95c47a294c94a3880d.xlsx"
+      },
+      "delta_seconds": -33
     },
     {
       "task": "monthly/3",
@@ -184,11 +274,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "8e3a6a13434e734af9e59a8aa7241daebbdf7d20b1eaac8a9d31b2a88d7fc2a5",
+        "reply_sha256": "99c2d7a09e1529398f3c18b0e763dbdef328fb844d26e9d767f1e20d45a7bf0d",
         "first_click": true,
         "card": "Сверка-a8cc5a128d55b30467fd471ac3692eab.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 24,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "a291197ab192f5e0007447fff780ea75daefd70c4a66467fa94b25d7a316856e",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": true,
+        "card": "Сверка-31a30348ef1a2859f3e2004e9f8dee2f.xlsx"
+      },
+      "current": {
+        "seconds": 38,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "68883940ff682b254baaf99545b335bcb42138656b41789723f7be37fc92481e",
+        "reply_sha256": "c0a3ea1e34933abfac57fe07c179e8fe8040e4571a604e288841c881ece50ec0",
+        "first_click": true,
+        "card": "Сверка-18d615f794a8836d19d1c2c7b700e061.xlsx"
+      },
+      "delta_seconds": -30
     },
     {
       "task": "stores/1",
@@ -197,11 +308,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "87ec7838043574fe0670061b8bbb1be7e822ef9bd7263074ddf208afbc02989d",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
         "first_click": true,
         "card": "Сверка-b81d3b5b6443d875c9fac1e79250627a.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 26,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "2dce3cf0d962a5b83bea754f776d637676b19d63587e85b89feba26a0546c482",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-d1c84db554d9bd69c2254e8da5b17ac7.xlsx"
+      },
+      "current": {
+        "seconds": 31,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "1cca0b50fda327ac0959c5e9f37a3cf29d47966c94f915706fa9fb7839f44c66",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-b64e8a64a678a46d634efa24c48b4753.xlsx"
+      },
+      "delta_seconds": -23
     },
     {
       "task": "stores/2",
@@ -210,11 +342,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": false,
+        "file_sha256": "7644e65b1b32a95319db1cca6287d7d1abf206c34ec3454f878c02accd77c260",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
         "first_click": true,
         "card": "Сверка-bd3318838bbe0970ef3457f8c9d055cb.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 30,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "15d5fc2d9b3fd33a107982c3cdeaa172e06d1fd8207db02893f0dc6e368a2401",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-17619f2dde764bf64c5875860b0dd9db.xlsx"
+      },
+      "current": {
+        "seconds": 25,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "9fde717aa83e77e88e363f8e24ebb5209f0649ad7ca6a60858dd4a5ab1191741",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-481e42f79d0fd198882da4535ed2cb64.xlsx"
+      },
+      "delta_seconds": -102
     },
     {
       "task": "stores/3",
@@ -223,11 +376,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "6c4e599bb5446dbd0c5066303a189976847c3aa292984db111def7c24cc56675",
+        "reply_sha256": "f46381951a5b37d6226e3c214656c570e9591d2c497466968d9bc23b5197435d",
         "first_click": true,
         "card": "Сверка-4ff6e39fb61a82e11d77c50b0ba9cdd1.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 29,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "e41c0ceead4d750b3337081b57a3d23ca37097e40129c20ca835e53fb65f02c0",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-9c8d0e9430e79c6f44bc8d3ca5dcc462.xlsx"
+      },
+      "current": {
+        "seconds": 36,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "401d1d9bc159a2db57941c049d8f407a8d169375c48fd8d8c269db07d7d640e3",
+        "reply_sha256": "795696c4c12b4c3ade2c376a8790cda4102c18640365b5da6946c945ef1925c9",
+        "first_click": true,
+        "card": "Сверка-71be322d2ccf2b830873bebeb2345d1e.xlsx"
+      },
+      "delta_seconds": -16
     },
     {
       "task": "winter/1",
@@ -236,11 +410,32 @@
         "exact": false,
         "extra_file_link_only": true,
         "workbook_passed": true,
+        "file_sha256": "0be04d4480a7bf42c7c307aa302451422009a2b0f6cf13d48efdc30c02e67584",
+        "reply_sha256": "d891fb9e6e84b335e785be05ef71ae53a00a8492c135b78b1ba6b65d2973bc0f",
         "first_click": false,
         "card": "Сверка-dff838a0d2121998aaea38bf182f9906.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 36,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "feb66e831abb429918e3d96e678393f4567f8d81e8d435a701774cc66e801aa7",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": true,
+        "card": "Сверка-2dbc1e361fc860b5ac5db9503371d0e5.xlsx"
+      },
+      "current": {
+        "seconds": 22,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "9aba55cdc3cc204b97d65563365a5ed44f6b6bbb7067d39c6a168894d616b9ed",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": true,
+        "card": "Сверка-dc0c1d2211a4ab525291e0ee14571acf.xlsx"
+      },
+      "delta_seconds": -31
     },
     {
       "task": "winter/2",
@@ -249,11 +444,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": false,
+        "file_sha256": "345f1796bd01c911b471985645a081a4c817f8281f9433e9389907ec3464ea48",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
         "first_click": true,
         "card": "Сверка-ba071402baa515d475f07ef242011577.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 26,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "c63b98caf27913e7f38277d28a447b7808b2ace15630db1933f220aa1bc905e3",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": false,
+        "card": "Сверка-800afc7e9186813df9f201e86eeff27d.xlsx"
+      },
+      "current": {
+        "seconds": 20,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "bb48706e888ff875f44e8316001a7d65e76f9102a2736654bb358f5f3ea2fe29",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": true,
+        "card": "Сверка-eb2996c0f22f4ddbcc7971292335d47a.xlsx"
+      },
+      "delta_seconds": -13
     },
     {
       "task": "winter/3",
@@ -262,11 +478,32 @@
         "exact": true,
         "extra_file_link_only": false,
         "workbook_passed": true,
+        "file_sha256": "98a1b10412afc743ad38d8e7257ad6844a17e8d95c415bf4e2da2d3e00713795",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
         "first_click": true,
         "card": "Сверка-f2ba495b522d787bb35c0fc7af22c4a0.xlsx"
       },
-      "current": null,
-      "delta_seconds": null
+      "recovery_A": {
+        "seconds": 35,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "b55f8ac852efa9e0272634ed3dd2f4582fa86d7e6541667456e88459ee80c5dd",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": true,
+        "card": "Сверка-a9b9f65913110270667bb448e462ddd0.xlsx"
+      },
+      "current": {
+        "seconds": 40,
+        "exact": true,
+        "extra_file_link_only": false,
+        "workbook_passed": true,
+        "file_sha256": "511aa078bd716b1e1ad01c8a1d3cfe0a73a201259905137436c52119623cec24",
+        "reply_sha256": "a54eee872ebc854e5f9bc541c4ed0ca71d03715415372383bceb0815f1b2b8ae",
+        "first_click": true,
+        "card": "Сверка-70d3aacab936d7c65e0b6732c45afc32.xlsx"
+      },
+      "delta_seconds": -32
     }
   ],
   "source": "Для каждого архива предусмотрены отдельные задачи. Показаны фактически наблюдавшиеся результаты каждого архива."

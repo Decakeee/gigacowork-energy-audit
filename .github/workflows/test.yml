@@ -45,6 +45,8 @@ jobs:
         run: |
           python tools/check_downloads.py
           python tools/check_downloads.py --directory evidence/gigacowork-rc1-complete --package evidence/gigacowork-rc1-complete/01-agent.zip
+          python tools/check_downloads.py --directory evidence/gigacowork-recovery
+          python tools/check_serial_delivery.py
           python tools/compare_native.py --check evidence/native-comparison.json
           python tools/measure_native_local.py --check evidence/native-local-timing.json
       - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов

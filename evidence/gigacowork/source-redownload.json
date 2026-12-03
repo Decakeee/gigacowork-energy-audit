@@ -1,0 +1,11 @@
+{
+  "dataset": "base",
+  "run": 4,
+  "role": "charges",
+  "original_name": "Начисления.xlsx",
+  "name_in_task": "Сверка.xlsx",
+  "download_name": "Сверка (14).xlsx",
+  "sha256": "3f1cb98f873f8d973a03ee9e1d469c2e7dfa5a9416895236d7a503dca5f5d1ca",
+  "size_bytes": 7683,
+  "matches_original_and_manifest": true
+}

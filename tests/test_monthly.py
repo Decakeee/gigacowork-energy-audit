@@ -100,6 +100,26 @@ class MonthlyTests(unittest.TestCase):
             (target/"наблюдение.json").write_text(json.dumps(form),encoding="utf-8")
             (target/"ответ.txt").write_bytes(reply.encode())
         self.assertTrue(review(folder,sets)["technical_pass"])
+        book = target / "Сверка.xlsx"
+        original = book.read_bytes()
+        copyfile(self.dataset / "Эталон.xlsx", book)
+        substitution = review(folder, sets)["groups"]["blind"]["runs"][-1]
+        self.assertEqual(substitution["workbook"]["accuracy"], 1)
+        self.assertFalse(substitution["provenance_passed"])
+        self.assertTrue(substitution["exact_body"]["passed"])
+        book.unlink()
+        missing = review(folder, sets)["groups"]["blind"]["runs"][-1]
+        self.assertIsNone(missing["workbook"])
+        self.assertEqual(missing["seconds"], 3)
+        self.assertTrue(missing["exact_body"]["passed"])
+        book.write_bytes(original)
+        source = self.inputs[0]
+        raw = source.read_bytes()
+        source.write_bytes(raw + b"\n")
+        previous_inputs = review(folder, sets)["groups"]["blind"]["runs"][-1]
+        self.assertFalse(previous_inputs["provenance_passed"])
+        self.assertEqual(previous_inputs["workbook"]["accuracy"], 1)
+        source.write_bytes(raw)
         repeated = dict(form, download_attempts=2, first_click_downloaded=False)
         (target/"наблюдение.json").write_text(json.dumps(repeated),encoding="utf-8")
         retried = review(folder,sets)["groups"]["blind"]["runs"][-1]

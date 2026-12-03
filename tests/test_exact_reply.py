@@ -84,3 +84,11 @@ class ExactReplyTests(unittest.TestCase):
                                              (0, False, "unavailable"), (0, True, "unavailable")):
             with self.subTest(attempts=attempts, outcome=outcome, retrieval=retrieval), self.assertRaises(ValueError):
                 click_outcome({"download_attempts":attempts, "first_click_downloaded":outcome,"retrieval":retrieval})
+
+    def test_interrupted_observation_cannot_confirm_download(self):
+        unknown = dict(download_attempts=None, first_click_downloaded=None,
+                       retrieval="unavailable", observation_lost=True)
+        self.assertIsNone(click_outcome(unknown)["download_attempts"])
+        for change in ({"first_click_downloaded": True}, {"retrieval": "task_card"}, {"observation_lost": False}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                click_outcome(dict(unknown, **change))

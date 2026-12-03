@@ -11,12 +11,28 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from check_downloads import check_collection, compare_package
+from check_downloads import check_collection, check_retained_source, compare_package
 from exact_reply import expected_bodies
 from verify import content
 
 
 class DownloadEvidenceTests(unittest.TestCase):
+    def test_receipt_rejects_another_digest_even_when_dataset_and_filename_match(self):
+        source=ROOT/"fixtures/Вход/Начисления.xlsx"
+        digest=hashlib.sha256(source.read_bytes()).hexdigest()
+        receipt={"dataset":"base","run":4,"role":"charges","original_name":source.name,"name_in_task":"Сверка.xlsx",
+                 "download_name":"Сверка (1).xlsx","sha256":digest,"size_bytes":source.stat().st_size,
+                 "matches_original_and_manifest":True}
+        runs=[{"dataset":"base","run":4,"input_passport":{"charges":{"name":"Сверка.xlsx","sha256":digest}}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            target=Path(tmp)
+            path=target/"source-redownload.json"
+            path.write_text(json.dumps(receipt),encoding="utf-8")
+            self.assertEqual(check_retained_source(target,runs)["source_redownload"],receipt)
+            path.write_text(json.dumps(dict(receipt,sha256="0"*64)),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"исходного вложения"):
+                check_retained_source(target,runs)
+
     def test_platform_outage_requires_reason_and_keeps_all_thirteen_tasks_unobserved(self):
         digest=hashlib.sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:

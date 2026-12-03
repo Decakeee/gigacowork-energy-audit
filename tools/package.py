@@ -7,12 +7,8 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ["SKILL.md", "scripts/inputs.py", "scripts/rules.py", "scripts/report.py", "scripts/provenance.py",
          "scripts/reconcile.py", "scripts/response.py", "scripts/native_check.py", "references/thresholds.json"]
-PRIMARY_DATA = {
-    "": ("Магазины.xlsx", "Начисления.xlsx", "Нормативы.xlsx"),
-    "Магазины": ("Операции.xlsx", "Планы.xlsx", "Точки.xlsx"),
-    "Месяц": ("Нормативы.xlsx", "Счета.xlsx", "Точки.xlsx"),
-}
-PRIMARY_GENERATORS = ("generate.py", "generate_monthly.py", "generate_stores.py")
+SUBMISSION_DATA = ("Вход/Магазины.xlsx", "Вход/Начисления.xlsx", "Вход/Нормативы.xlsx",
+                   "Эталон.xlsx", "generate.py")
 
 
 def archive(items):
@@ -35,11 +31,7 @@ def build(dest):
     (dest/"01-agent.zip").write_bytes(archive(agent))
     # Дополнительные эксперименты не должны менять байты основного комплекта кандидата.
     fixtures = ROOT / "fixtures"
-    inputs = [fixtures / group / "Вход" / name for group, names in PRIMARY_DATA.items() for name in names]
-    references = [fixtures / group / "Эталон.xlsx" for group in PRIMARY_DATA]
-    items = sorted(inputs + references)
-    items.extend(fixtures / name for name in PRIMARY_GENERATORS)
-    (dest/"02-test-data.zip").write_bytes(archive((p.relative_to(ROOT/"fixtures").as_posix(), p.read_bytes()) for p in items))
+    (dest/"02-test-data.zip").write_bytes(archive((name, (fixtures / name).read_bytes()) for name in SUBMISSION_DATA))
 
 
 def build_winter(path):
