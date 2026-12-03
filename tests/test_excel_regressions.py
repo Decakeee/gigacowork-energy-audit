@@ -12,7 +12,7 @@ from openpyxl import Workbook, load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skill/scripts"))
-from inputs import ALIASES, identifier, number, read_input
+from inputs import ALIASES, identifier, number, percent_format, read_input
 from reconcile import run
 from rules import DUP, NORMAL, OVER, QUERY
 
@@ -64,6 +64,37 @@ class ExcelRegressions(unittest.TestCase):
         workbook = load_workbook(result["file"])
         self.addCleanup(workbook.close)
         return result, workbook
+
+    def test_percentages_do_not_become_absolute_consumption_or_money(self):
+        for source, keys, field, address in ((self.bill, BILL, "qty", "I2"),
+                                             (self.bill, BILL, "net", "K2"),
+                                             (self.norm, NORM, "norm_qty", "C3"),
+                                             (self.norm, NORM, "norm_net", "E3")):
+            with self.subTest(field=field):
+                write(self.bill, BILL, [bill()])
+                original = source.read_bytes()
+                book = load_workbook(source)
+                try:
+                    cell = book.active[address]
+                    self.assertEqual(keys[cell.column - 1], field)
+                    cell.value, cell.number_format = 1.1, "0.0%"
+                    book.save(source)
+                finally:
+                    book.close()
+                summary, result = self.report()
+                self.assertEqual(summary["questions"], 1)
+                reason = result["Реестр исключений"]["F2"].value
+                self.assertIn(address, reason)
+                self.assertIn("процентный формат", reason)
+                source.write_bytes(original)
+
+    def test_percent_format_uses_the_displayed_numeric_section(self):
+        for fmt, amount, expected in [('0%;0;0', 2, True), ('0%;0;0', 0, False),
+                                      ('0%;0;0', -1, False), ('0" %";0', 5, False),
+                                      (r'0\%', 1, False), ('[Red][>=1]0%;0', .5, False),
+                                      ('[Red][>=1]0%;0', 1, True), ('0;0;0;"%"', 0, False)]:
+            with self.subTest(fmt=fmt, amount=amount):
+                self.assertEqual(percent_format(fmt, amount), expected)
 
     def test_stale_dimensions_and_late_header(self):
         def preamble(page):

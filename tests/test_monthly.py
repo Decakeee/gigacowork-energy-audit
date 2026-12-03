@@ -1,5 +1,6 @@
 """Контроль суммы месяца, идентичности реквизитов и приёмочной утилиты."""
 import json
+from hashlib import sha256
 from pathlib import Path
 import random
 from shutil import copyfile
@@ -99,7 +100,30 @@ class MonthlyTests(unittest.TestCase):
                   "first_response_card":True,"confirmation_count":0,"download_attempts":1,"first_click_downloaded":True}
             (target/"наблюдение.json").write_text(json.dumps(form),encoding="utf-8")
             (target/"ответ.txt").write_bytes(reply.encode())
+            raw = (target / "Сверка.xlsx").read_bytes()
+            receipt = {"download_name":form["attachment_card"], "task_id":form["task_id"], "source_bytes":len(raw),
+                       "source_sha256":sha256(raw).hexdigest(),
+                       "clicked_utc":form["file_ready_at"], "downloaded_utc":"2026-03-10T09:00:04+03:00"}
+            (target/"квитанция.json").write_text(json.dumps(receipt), encoding="utf-8")
         self.assertTrue(review(folder,sets)["technical_pass"])
+        def last_run():
+            return review(folder, sets)["groups"]["blind"]["runs"][-1]
+
+        (target/"ответ.txt").unlink()
+        no_reply = last_run()
+        self.assertIsNone(no_reply["exact_body"])
+        self.assertEqual(no_reply["seconds"], 3)
+        self.assertEqual(no_reply["workbook"]["accuracy"], 1)
+        self.assertTrue(no_reply["receipt_passed"])
+        (target/"ответ.txt").write_bytes(reply.encode())
+        (target/"наблюдение.json").write_text(json.dumps(dict(form, attachment_card=f"Сверка-{1:032x}.xlsx")), encoding="utf-8")
+        self.assertFalse(last_run()["unique_card"])
+        (target/"наблюдение.json").write_text(json.dumps(form), encoding="utf-8")
+        for modified in (dict(receipt, source_sha256="0"*64), dict(receipt, source_bytes=0),
+                         dict(receipt, downloaded_utc="2026-03-10T09:03:00+03:00")):
+            (target/"квитанция.json").write_text(json.dumps(modified), encoding="utf-8")
+            self.assertFalse(last_run()["receipt_passed"])
+        (target/"квитанция.json").write_text(json.dumps(receipt), encoding="utf-8")
         book = target / "Сверка.xlsx"
         original = book.read_bytes()
         copyfile(self.dataset / "Эталон.xlsx", book)
@@ -129,4 +153,5 @@ class MonthlyTests(unittest.TestCase):
         form.update(task_id="пример-1", input_text="проверить")
         (target/"наблюдение.json").write_text(json.dumps(form),encoding="utf-8")
         errors=review(folder,sets)["groups"]["blind"]["runs"][-1]["errors"]
-        self.assertEqual(len(errors),5)
+        self.assertEqual(len(errors),6)
+        self.assertTrue(any("другой задаче" in e for e in errors))

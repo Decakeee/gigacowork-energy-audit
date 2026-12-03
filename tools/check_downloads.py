@@ -260,8 +260,10 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False, package=
         raise ValueError("Для пустого кандидатного среза укажите наблюдаемую причину отсутствия запусков.")
     package_bytes = package.read_bytes()
     archive_sha = hashlib.sha256(package_bytes).hexdigest()
-    if archive_sha != RC1_SHA256 and archive_sha != hashlib.sha256(CURRENT_PACKAGE.read_bytes()).hexdigest():
-        raise ValueError("Для повтора используйте текущую поставку проекта или опубликованный ZIP кандидата RC1.")
+    packages = (CURRENT_PACKAGE, ROOT / "candidate/01-agent.zip")
+    known = {hashlib.sha256(p.read_bytes()).hexdigest() for p in packages if p.is_file()}
+    if archive_sha not in known and archive_sha != RC1_SHA256:
+        raise ValueError("Для повтора укажите известный установочный ZIP этой серии.")
     if browser["agent_zip_sha256"] != archive_sha or browser["text"] != "":
         raise ValueError("Архив или исходное пустое сообщение расходится с протоколом браузера.")
     replies = {(entry["dataset"], entry["run"]): entry for entry in browser["runs"]}

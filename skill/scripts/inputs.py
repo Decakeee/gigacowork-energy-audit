@@ -1,6 +1,7 @@
 """Чтение трёх книг и нормализация значений, используемых в сверке."""
 import re
 import unicodedata
+import operator
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
@@ -139,6 +140,31 @@ HEADER_QUALIFIERS = {"квт", "квтч", "руб", "рублей", "руб б�
 
 
 CODE_FIELDS = {"id", "account", "meter", "doc", "version"}
+MEASURES = {"qty", "net", "norm_qty", "norm_net"}
+# Кавычки, экранирование и служебные секции Excel могут содержать буквальный %.
+FORMAT_TOKEN = re.compile(r'"[^"]*"|\\.|\[[^\]]*\]|_.|\*.|.')
+CONDITION = re.compile(r"\[(<=|>=|<>|<|>|=)([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?)\]")
+COMPARE = {"<=": operator.le, ">=": operator.ge, "<>": operator.ne,
+           "<": operator.lt, ">": operator.gt, "=": operator.eq}
+
+
+def percent_format(fmt, value):
+    """Проверяет числовую секцию формата, выбранную Excel для знака значения."""
+    sections = [[]]
+    for token in FORMAT_TOKEN.findall(fmt):
+        if token == ";":
+            sections.append([])
+        else:
+            sections[-1].append(token)
+    numeric = sections[:3]
+    if any(CONDITION.fullmatch(t) for section in numeric for t in section):
+        for section in numeric:
+            condition = next((m for t in section if (m := CONDITION.fullmatch(t))), None)
+            if condition is None or COMPARE[condition[1]](Decimal(str(value)), Decimal(condition[2])):
+                return "%" in section
+        return False
+    idx = 1 if value < 0 and len(numeric) > 1 else 2 if value == 0 and len(numeric) > 2 else 0
+    return "%" in numeric[idx]
 MASK_TOKEN = re.compile(r'0|"[^"]*"|\\.|[- /]')
 
 
@@ -168,6 +194,8 @@ def _field_value(key, cell):
         raise ValueError(f"ошибка Excel {value}")
     if value is None:
         return None
+    if key in MEASURES and cell.data_type == "n" and "%" in cell.number_format and percent_format(cell.number_format, value):
+        raise ValueError("процентный формат вместо абсолютной величины")
     if key in CODE_FIELDS:
         if isinstance(value, bool):
             raise ValueError("логическое значение вместо идентификатора")
@@ -259,9 +287,16 @@ def _read_cached_formulas(path, title, pending, content):
                     record[key] = _field_value(key, row[col])
                     record.setdefault("cached_cells", []).append(coordinate)
                 except ValueError as exc:
-                    record.setdefault("cell_issues", []).append(f"{coordinate} ({ALIASES[key][0]}): {exc}")
+                    field_issue(record, key, coordinate, exc)
     finally:
         cached.close()
+
+
+def field_issue(record, key, address, error):
+    issue = f"{address} ({ALIASES[key][0]}): {error}"
+    record.setdefault("cell_issues", []).append(issue)
+    if key in MEASURES:
+        record.setdefault("measure_issues", {})[key] = issue
 
 
 def _source_record(row, columns, path, title, line, pending):
@@ -276,7 +311,7 @@ def _source_record(row, columns, path, title, line, pending):
             record[key] = _field_value(key, cell) if cell is not None else None
         except ValueError as exc:
             record[key] = None
-            record.setdefault("cell_issues", []).append(f"{cell.coordinate} ({ALIASES[key][0]}): {exc}")
+            field_issue(record, key, cell.coordinate, exc)
     return record
 
 

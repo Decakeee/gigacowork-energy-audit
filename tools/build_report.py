@@ -21,6 +21,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, Table, TableStyle
 
+from check_delivery_trial import verify_trial
+
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
@@ -37,7 +39,13 @@ def native_release(record):
 
 
 native_record = json.loads(NATIVE_RECORD.read_bytes()) if NATIVE_RECORD.exists() else {}
-TAG = native_release(native_record)
+TRIAL_FOLDER = ROOT / "evidence/gigacowork-delivery-d"
+trial = None
+if (TRIAL_FOLDER / "result.json").exists():
+    trial = verify_trial(TRIAL_FOLDER, ROOT / "submission/01-agent.zip")
+    if trial != json.loads((TRIAL_FOLDER / "result.json").read_bytes()):
+        raise ValueError("Опубликованный итог серии D расходится с фактическими книгами.")
+TAG = VERSION if trial and trial["passed"] else native_release(native_record)
 WORKING_SNAPSHOT = TAG != VERSION and (ROOT / "evidence/gigacowork-recovery/downloads.json").exists()
 SOURCE = f"{URL}/blob/{'main' if WORKING_SNAPSHOT else TAG}"
 HISTORY = f"{URL}/blob/v1.5.0"
@@ -163,7 +171,10 @@ def cover(c):
     text(c, M, 112, "Сверка начислений", 43, "Serif", NAVY, leading=50)
     text(c, M, 165, "за электроэнергию", 43, "Serif", NAVY, leading=50)
     text(c, M, 242, "Агент проверяет счета магазинов перед согласованием оплаты. Сотрудник получает расчёт, основание каждого флага и черновик уведомления.", 14.5, "Sans", INK, WIDTH-30, 21)
-    if WORKING_SNAPSHOT:
+    if trial and trial["passed"]:
+        end = text(c, M, 312, f"Личное пространство GigaCowork · серия D. С первого нажатия скачаны и сверены {trial['workbooks_passed']} из {trial['tasks']} книг.", 9.5, "Strong", NAVY)
+        text(c, M, end + 4, f"Шаблону дословно соответствуют {trial['exact_bodies_passed']} ответов. Проверено {trial['exact_rows_across_runs']} строк с учётом повторных запусков.", 9.5, color=MUTED)
+    elif WORKING_SNAPSHOT:
         total = len(native_record["reply_checks"])
         counts = native_record["aggregate"]
         end = text(c, M, 312, f"Архив 1.6.0-rc.2, серия B. С эталоном совпали {counts['workbooks_passed']} из {total} книг. С первого нажатия скачались {counts['first_click_downloads']} из {total}.", 9.5, "Strong", NAVY)
@@ -332,6 +343,24 @@ def live(c, preview=False):
 
 
 def native(c, preview=False):
+    if trial and trial["passed"]:
+        runs = json.loads((TRIAL_FOLDER / "replies.json").read_bytes())["runs"]
+        top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",
+                   "3 декабря 2026 года оператор последовательно отправил 13 задач с пустым полем сообщения. В каждую приложил три входных XLSX. Эталон оставался у проверяющего.")
+        rows = []
+        for group, name in GROUPS:
+            times = [r["seconds"] for r in runs if r["dataset"] == group]
+            rows.append((name, len(times), ", ".join(str(t) for t in times), f"{len(times)} из {len(times)}"))
+        top = table(c, top, ["Набор", "Задачи", "Время в интерфейсе, с", "Книга с первого клика"], rows, [.22,.14,.36,.28])
+        top = paragraph_pair(c, top+19, "Что получил сотрудник",
+                             f"Во всех {trial['tasks']} задачах первая карточка содержала отдельную книгу. Каждый файл появился в загрузках после одного нажатия. Сервис выдал {trial['exact_bodies_passed']} ответов по шаблону без дополнительной ссылки и запроса подтверждения.")
+        top = paragraph_pair(c, top, "Проверка содержимого",
+                             f"С независимыми эталонами совпали {trial['exact_rows_across_runs']} из {trial['total_rows_across_runs']} строк. Повторный расчёт по тому же архиву охватил {decimal_ru(trial['replayed_cells'], 0)} ячеек. В четвёртой базовой задаче исходная книга называлась «Сверка.xlsx».")
+        top = paragraph_pair(c, top, "Как повторить проверку",
+                             "Для каждого запуска сохранены книга, текст ответа, имя карточки, время нажатия и контрольная сумма файла. В ранних сериях A, B и C с первого нажатия подтверждены соответственно 10, 12 и 11 книг из 13.")
+        link(c, M, top, "Скачать протокол и открыть книги", f"{URL}/tree/{TAG}/evidence/gigacowork-delivery-d")
+        footer(c, "Нативная выдача Excel · серия D")
+        return
     recovery_path = ROOT / "evidence/gigacowork-recovery/downloads.json"
     intro = ("Ниже — отдельная серия B после восстановления сервиса. " if recovery_path.exists() else "")
     top = page(c, "Измерения  /  личное пространство", "Работа в GigaCowork",

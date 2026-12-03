@@ -1,0 +1,551 @@
+{
+  "mode": "три локальных запуска каждого набора из ZIP, без вызова модели",
+  "agent_zip_sha256": "6fff477c9f2abbd740fa4a03be2d2afa87c82d7d16e711036a2b7c4b59c69b9c",
+  "unit": "магазин, период, номер и тип начисления внутри набора; неполный ключ различается по исходной строке",
+  "positive": "индивидуальное превышение хотя бы в одной строке документа",
+  "aggregation": "по одному результату каждого из четырёх наборов; повторы и отдельный контроль исключены",
+  "undefined_ratio": "null при нулевом знаменателе",
+  "datasets": {
+    "base": {
+      "runs": [
+        {
+          "run": 1,
+          "confusion": {
+            "documents": 27,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 22,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+          "passed": true
+        },
+        {
+          "run": 2,
+          "confusion": {
+            "documents": 27,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 22,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+          "passed": true
+        },
+        {
+          "run": 3,
+          "confusion": {
+            "documents": 27,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 22,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "624b8af7390c438b313d3caa3a94ccee70e56f544bf91cc82e0821b44a7c1157",
+          "passed": true
+        }
+      ],
+      "field_accuracy_last_run": {
+        "Отклонения": {
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Потребление, кВт·ч": 1.0,
+          "Начислено без НДС, руб.": 1.0,
+          "Норматив, кВт·ч": 1.0,
+          "Норматив, руб.": 1.0,
+          "Версия норматива": 1.0,
+          "Отклонение, кВт·ч": 1.0,
+          "Отклонение, % (кВт·ч)": 1.0,
+          "Отклонение, руб.": 1.0,
+          "Отклонение, % (руб.)": 1.0,
+          "Статус": 1.0,
+          "Обоснование": 1.0
+        },
+        "Реестр исключений": {
+          "Строка источника": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Номер документа": 1.0,
+          "Статус": 1.0,
+          "Причина": 1.0,
+          "Действие": 1.0
+        },
+        "Журнал решений": {
+          "Строка источника": 1.0,
+          "Номер документа": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Правило": 1.0,
+          "Статус": 1.0,
+          "Основание": 1.0
+        }
+      },
+      "consistent": true,
+      "passed": true,
+      "reference_sha256": "47f2f2e68fa6d70858d916d4f16abba929f645a0e7a0299b49e5edb4de2598d7"
+    },
+    "stores": {
+      "runs": [
+        {
+          "run": 1,
+          "confusion": {
+            "documents": 24,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 25,
+          "rows_total": 25,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+          "passed": true
+        },
+        {
+          "run": 2,
+          "confusion": {
+            "documents": 24,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 25,
+          "rows_total": 25,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+          "passed": true
+        },
+        {
+          "run": 3,
+          "confusion": {
+            "documents": 24,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 25,
+          "rows_total": 25,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "1c2c131118d757808b33cb92a3c6f9a4187b92be8aa0acf9b4bf0f2e42a5bafa",
+          "passed": true
+        }
+      ],
+      "field_accuracy_last_run": {
+        "Отклонения": {
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Потребление, кВт·ч": 1.0,
+          "Начислено без НДС, руб.": 1.0,
+          "Норматив, кВт·ч": 1.0,
+          "Норматив, руб.": 1.0,
+          "Версия норматива": 1.0,
+          "Отклонение, кВт·ч": 1.0,
+          "Отклонение, % (кВт·ч)": 1.0,
+          "Отклонение, руб.": 1.0,
+          "Отклонение, % (руб.)": 1.0,
+          "Статус": 1.0,
+          "Обоснование": 1.0
+        },
+        "Реестр исключений": {
+          "Строка источника": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Номер документа": 1.0,
+          "Статус": 1.0,
+          "Причина": 1.0,
+          "Действие": 1.0
+        },
+        "Журнал решений": {
+          "Строка источника": 1.0,
+          "Номер документа": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Правило": 1.0,
+          "Статус": 1.0,
+          "Основание": 1.0
+        }
+      },
+      "consistent": true,
+      "passed": true,
+      "reference_sha256": "03a56953a5335ca7becd2dd208c88439a2ac29bd900f17ae17541fcb9e3b2264"
+    },
+    "monthly": {
+      "runs": [
+        {
+          "run": 1,
+          "confusion": {
+            "documents": 21,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 22,
+          "rows_total": 22,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+          "passed": true
+        },
+        {
+          "run": 2,
+          "confusion": {
+            "documents": 21,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 22,
+          "rows_total": 22,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+          "passed": true
+        },
+        {
+          "run": 3,
+          "confusion": {
+            "documents": 21,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 22,
+          "rows_total": 22,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "b6343eb05a8d3944704560b4a6845f5ccb939e8184b110db66efd82cfc4c86b8",
+          "passed": true
+        }
+      ],
+      "field_accuracy_last_run": {
+        "Отклонения": {
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Потребление, кВт·ч": 1.0,
+          "Начислено без НДС, руб.": 1.0,
+          "Норматив, кВт·ч": 1.0,
+          "Норматив, руб.": 1.0,
+          "Версия норматива": 1.0,
+          "Отклонение, кВт·ч": 1.0,
+          "Отклонение, % (кВт·ч)": 1.0,
+          "Отклонение, руб.": 1.0,
+          "Отклонение, % (руб.)": 1.0,
+          "Статус": 1.0,
+          "Обоснование": 1.0
+        },
+        "Реестр исключений": {
+          "Строка источника": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Номер документа": 1.0,
+          "Статус": 1.0,
+          "Причина": 1.0,
+          "Действие": 1.0
+        },
+        "Журнал решений": {
+          "Строка источника": 1.0,
+          "Номер документа": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Правило": 1.0,
+          "Статус": 1.0,
+          "Основание": 1.0
+        }
+      },
+      "consistent": true,
+      "passed": true,
+      "reference_sha256": "05807fc5d64d8dc6b0545d1e38dc6602bd1761501d5f90d0741a3e92ea61954c"
+    },
+    "winter": {
+      "runs": [
+        {
+          "run": 1,
+          "confusion": {
+            "documents": 26,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 18,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+          "passed": true
+        },
+        {
+          "run": 2,
+          "confusion": {
+            "documents": 26,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 18,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+          "passed": true
+        },
+        {
+          "run": 3,
+          "confusion": {
+            "documents": 26,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 18,
+            "precision": 1.0,
+            "recall": 1.0,
+            "errors": []
+          },
+          "rows_exact": 28,
+          "rows_total": 28,
+          "accuracy": 1.0,
+          "minimum_field_accuracy": 1.0,
+          "invented": 0,
+          "schema": true,
+          "workbook_content_sha256": "298acf789488067894d382d9020d07469ae05fe17e6c9f7f0832860712ea76ea",
+          "passed": true
+        }
+      ],
+      "field_accuracy_last_run": {
+        "Отклонения": {
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Потребление, кВт·ч": 1.0,
+          "Начислено без НДС, руб.": 1.0,
+          "Норматив, кВт·ч": 1.0,
+          "Норматив, руб.": 1.0,
+          "Версия норматива": 1.0,
+          "Отклонение, кВт·ч": 1.0,
+          "Отклонение, % (кВт·ч)": 1.0,
+          "Отклонение, руб.": 1.0,
+          "Отклонение, % (руб.)": 1.0,
+          "Статус": 1.0,
+          "Обоснование": 1.0
+        },
+        "Реестр исключений": {
+          "Строка источника": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Номер документа": 1.0,
+          "Статус": 1.0,
+          "Причина": 1.0,
+          "Действие": 1.0
+        },
+        "Журнал решений": {
+          "Строка источника": 1.0,
+          "Номер документа": 1.0,
+          "ID магазина": 1.0,
+          "Период": 1.0,
+          "Правило": 1.0,
+          "Статус": 1.0,
+          "Основание": 1.0
+        }
+      },
+      "consistent": true,
+      "passed": true,
+      "reference_sha256": "a43b6d45f227531264a5842bfdfb46675e0d8e04359d3563a55f25654376695f"
+    }
+  },
+  "micro": {
+    "documents": 98,
+    "tp": 18,
+    "fp": 0,
+    "fn": 0,
+    "tn": 80,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "negative_control": {
+    "runs": [
+      {
+        "run": 1,
+        "confusion": {
+          "documents": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": null,
+          "recall": null,
+          "errors": []
+        },
+        "rows_exact": 4,
+        "rows_total": 4,
+        "accuracy": 1.0,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "schema": true,
+        "workbook_content_sha256": "3f09378168a4134872faab0be9f4ce023fe038c0768f2a7a68dc01fa50d1ce91",
+        "passed": true
+      },
+      {
+        "run": 2,
+        "confusion": {
+          "documents": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": null,
+          "recall": null,
+          "errors": []
+        },
+        "rows_exact": 4,
+        "rows_total": 4,
+        "accuracy": 1.0,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "schema": true,
+        "workbook_content_sha256": "3f09378168a4134872faab0be9f4ce023fe038c0768f2a7a68dc01fa50d1ce91",
+        "passed": true
+      },
+      {
+        "run": 3,
+        "confusion": {
+          "documents": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": null,
+          "recall": null,
+          "errors": []
+        },
+        "rows_exact": 4,
+        "rows_total": 4,
+        "accuracy": 1.0,
+        "minimum_field_accuracy": 1.0,
+        "invented": 0,
+        "schema": true,
+        "workbook_content_sha256": "3f09378168a4134872faab0be9f4ce023fe038c0768f2a7a68dc01fa50d1ce91",
+        "passed": true
+      }
+    ],
+    "field_accuracy_last_run": {
+      "Отклонения": {
+        "ID магазина": 1.0,
+        "Период": 1.0,
+        "Потребление, кВт·ч": 1.0,
+        "Начислено без НДС, руб.": 1.0,
+        "Норматив, кВт·ч": 1.0,
+        "Норматив, руб.": 1.0,
+        "Версия норматива": 1.0,
+        "Отклонение, кВт·ч": 1.0,
+        "Отклонение, % (кВт·ч)": 1.0,
+        "Отклонение, руб.": 1.0,
+        "Отклонение, % (руб.)": 1.0,
+        "Статус": 1.0,
+        "Обоснование": 1.0
+      },
+      "Реестр исключений": {
+        "Строка источника": 1.0,
+        "ID магазина": 1.0,
+        "Период": 1.0,
+        "Номер документа": 1.0,
+        "Статус": 1.0,
+        "Причина": 1.0,
+        "Действие": 1.0
+      },
+      "Журнал решений": {
+        "Строка источника": 1.0,
+        "Номер документа": 1.0,
+        "ID магазина": 1.0,
+        "Период": 1.0,
+        "Правило": 1.0,
+        "Статус": 1.0,
+        "Основание": 1.0
+      }
+    },
+    "consistent": true,
+    "passed": true,
+    "expected_normal_document_numbers": [
+      "Э-001",
+      "Э-002",
+      "Э-005",
+      "Э-006"
+    ],
+    "rendered_reply": "Проверено строк: 4. В норме: 4. Превышений: 0. Исключений: 0. Требуют уточнения: 0.\n\nЧерновик уведомления. Превышений по проверенным строкам нет.\n\n[Сверка.xlsx](Сверка.xlsx)"
+  },
+  "passed": true
+}

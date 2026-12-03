@@ -99,15 +99,20 @@ def compare(original, rebuilt):
             "differences": errors}
 
 
-def replay(report, files, config=None):
-    """Временная пересборка оставляет проверяемый отчёт и вложения на месте."""
-    with tempfile.TemporaryDirectory() as temp, ExitStack() as stack:
-        summary = run(files, Path(temp), config)
+def compare_reports(report, rebuilt_path):
+    with ExitStack() as stack:
         original = load_workbook(report, data_only=False)
         stack.callback(original.close)
-        rebuilt = load_workbook(summary["file"], data_only=False)
+        rebuilt = load_workbook(rebuilt_path, data_only=False)
         stack.callback(rebuilt.close)
         return compare(original, rebuilt)
+
+
+def replay(report, files, config=None):
+    """Временная пересборка оставляет проверяемый отчёт и вложения на месте."""
+    with tempfile.TemporaryDirectory() as temp:
+        summary = run(files, Path(temp), config)
+        return compare_reports(report, summary["file"])
 
 
 if __name__ == "__main__":

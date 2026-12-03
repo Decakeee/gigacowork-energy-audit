@@ -148,6 +148,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
                                     (qty is not None, "потребление", row["qty"])]:
         if not valid:
             reason = ("Некорректное поле: " if label(raw_value) else "Нет поля: ") + field
+            if field == "потребление" and "qty" in row.get("measure_issues", {}):
+                reason = row["measure_issues"]["qty"]
             if differences:
                 reason += f". Совпадает ключ исходной строки {first['line']}. Различаются поля: " + ", ".join(differences)
                 return result(1, QUERY, reason,
@@ -206,11 +208,14 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         trace["norm"] = norm
     nq, nn = number(norm["norm_qty"]), number(norm["norm_net"])
     if not label(norm["version"]) or nq is None or nn is None or nq <= 0 or nn <= 0:
-        return result(6, QUERY, "Некорректный норматив или версия", "Уточнить версию и положительные нормативы.")
+        issues = norm.get("measure_issues", {})
+        reason = "; ".join(issues.values()) or "Некорректный норматив или версия"
+        return result(6, QUERY, reason, "Уточнить версию и положительные нормативы.")
     if not energy(row["unit"]) or not energy(norm["unit"]):
         return result(7, QUERY, "Несовпадение или неизвестность единиц", "Проверить единицы энергии в обеих выгрузках.")
     if net is None or net < 0 or qty < 0:
-        return result(8, QUERY, "Некорректная сумма без НДС или потребление", "Проверить исходные числовые поля.")
+        reason = row.get("measure_issues", {}).get("net", "Некорректная сумма без НДС или потребление")
+        return result(8, QUERY, reason, "Проверить исходные числовые поля.")
 
     dq, dn = exact_sum((qty, nq.copy_negate())), exact_sum((net, nn.copy_negate()))
     flagged = exceeds(qty, nq, thresholds[0]) or exceeds(net, nn, thresholds[1])

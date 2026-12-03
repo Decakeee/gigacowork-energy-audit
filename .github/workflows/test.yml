@@ -28,16 +28,17 @@ jobs:
         run: python tools/verify.py --dataset fixtures/Магазины --folder build/stores --out build/stores-metrics.json
       - name: Три прогона по месячным итогам и реквизитам
         run: python tools/verify.py --dataset fixtures/Месяц --folder build/monthly --out build/monthly-metrics.json
-      - name: Воспроизвести оба архива для сдачи
+      - name: Воспроизвести архив нового навыка и комплект данных
         run: |
           python tools/package.py
-          cmp build/submission/01-agent.zip submission/01-agent.zip
+          cmp build/submission/01-agent.zip candidate/01-agent.zip
           cmp build/submission/02-test-data.zip submission/02-test-data.zip
       - name: Зимний набор, точность флагов по документам и отрицательная пачка
         if: matrix.python == '3.12'
         run: |
           python tools/package.py --winter build/additional/winter-control.zip
           python tools/document_metrics.py --check evidence/document-metrics.json --keep-dir build/document-controls
+          python tools/document_metrics.py --agent candidate/01-agent.zip --check evidence/candidate-document-metrics.json
       - name: Сверить журналы реального GigaChat с текущим архивом и эталонами
         run: python tools/check_evidence.py
       - name: Сверить книги, сообщения и выдачу GigaCowork с зафиксированным планом из 13 задач
@@ -47,6 +48,7 @@ jobs:
           python tools/check_downloads.py --directory evidence/gigacowork-rc1-complete --package evidence/gigacowork-rc1-complete/01-agent.zip
           python tools/check_downloads.py --directory evidence/gigacowork-recovery
           python tools/check_serial_delivery.py
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-d --package submission/01-agent.zip --require-all
           python tools/compare_native.py --check evidence/native-comparison.json
           python tools/measure_native_local.py --check evidence/native-local-timing.json
       - name: Воспроизвести измерения порогов, форматов Excel и архивных ответов
