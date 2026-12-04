@@ -57,7 +57,7 @@ def check_runs(directory, output, skill, digest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, default=ROOT/"evidence/gigachat")
-    parser.add_argument("--package", type=Path, default=ROOT/"submission/01-agent.zip")
+    parser.add_argument("--package", type=Path, default=ROOT/"evidence/v1.6.0/01-agent.zip")
     parser.add_argument("--out", type=Path, default=ROOT/"build/evidence-check")
     args = parser.parse_args()
     check(args.evidence, args.package, args.out)

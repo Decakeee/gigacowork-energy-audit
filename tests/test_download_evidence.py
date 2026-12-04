@@ -34,7 +34,7 @@ class DownloadEvidenceTests(unittest.TestCase):
                 check_retained_source(target,runs)
 
     def test_platform_outage_requires_reason_and_keeps_all_thirteen_tasks_unobserved(self):
-        digest=hashlib.sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+        digest=hashlib.sha256((ROOT/"evidence/v1.6.0/01-agent.zip").read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:
             target=Path(tmp)
             source=target/"replies.json"
@@ -65,7 +65,7 @@ class DownloadEvidenceTests(unittest.TestCase):
             path = target/"base/run-1/Сверка.xlsx"
             path.parent.mkdir(parents=True)
             shutil.copyfile(source, path)
-            archive = hashlib.sha256((ROOT/"submission/01-agent.zip").read_bytes()).hexdigest()
+            archive = hashlib.sha256((ROOT/"evidence/v1.6.0/01-agent.zip").read_bytes()).hexdigest()
             (target/"replies.json").write_text(json.dumps({"agent_zip_sha256":archive,"text":"","runs":[run]}),encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "четвёртая попытка"):
                 check_collection([observation], target)

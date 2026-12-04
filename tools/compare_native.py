@@ -7,7 +7,7 @@ import re
 import statistics
 import sys
 
-from check_downloads import CURRENT_PACKAGE, DATASETS, RC1_SHA256
+from check_downloads import V160_PACKAGE, DATASETS, RC1_SHA256
 from exact_reply import expected_bodies
 from verify import ROOT, content
 
@@ -97,12 +97,12 @@ def compare():
                  "downloads.json":"81cedcbcab44df0d2a30e51d5629b0acf6b61d9b9576683d66de8e0d0863759d"}
     if any(hashlib.sha256((recovery_dir/name).read_bytes()).hexdigest()!=digest for name,digest in immutable_A.items()):
         raise ValueError("Полный снимок серии A, зафиксированный до оценки B, изменился.")
-    recovery, middle=series(recovery_dir,CURRENT_PACKAGE)
+    recovery, middle=series(recovery_dir,V160_PACKAGE)
     if hashlib.sha256((recovery_dir/"plan.json").read_bytes()).hexdigest() != "eed866bc0fcb8973c739ff8fc27d4a585fa018360c590e22c7ea7d0e47513bd1":
         raise ValueError("Исходный план серии A изменён.")
     if hashlib.sha256((ROOT/"evidence/gigacowork/plan.json").read_bytes()).hexdigest() != "924600a9c6b4bd56f8bf4003cf8c441313c7d1d4ad2732036eee3cf34f76bbe5":
         raise ValueError("Исходный план серии B изменён.")
-    after, new = series(ROOT/"evidence/gigacowork",CURRENT_PACKAGE,allow_partial=True)
+    after, new = series(ROOT/"evidence/gigacowork",V160_PACKAGE,allow_partial=True)
     if before["agent_zip_sha256"] != RC1_SHA256 or after["agent_zip_sha256"] == RC1_SHA256:
         raise ValueError("Для сравнения нужен RC1 и отличный от него архив новой серии.")
     assert_independent_series({"RC1":(before,old),"A":(recovery,middle),"B":(after,new)})

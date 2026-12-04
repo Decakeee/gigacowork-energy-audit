@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from check_downloads import CURRENT_PACKAGE, ROOT, check_collection
+from check_downloads import V160_PACKAGE, ROOT, check_collection
 from compare_native import assert_independent_series, series
 
 DIRECTORY = ROOT / "evidence/gigacowork-serial"
@@ -31,11 +31,11 @@ def check(directory=DIRECTORY, *, require_all=False):
     audit = json.loads((directory / "downloads.json").read_bytes())
     if check_collection(audit["collection"], directory, partial=not audit["complete_series"]) != audit:
         raise ValueError("Проверка физических файлов расходится с протоколом.")
-    summary, runs = series(directory, CURRENT_PACKAGE, allow_partial=True)
-    comparisons = {"C": (summary, runs), "B": series(previous, CURRENT_PACKAGE)}
+    summary, runs = series(directory, V160_PACKAGE, allow_partial=True)
+    comparisons = {"C": (summary, runs), "B": series(previous, V160_PACKAGE)}
     for label, folder in (("A", "gigacowork-recovery"), ("RC1", "gigacowork-rc1-complete")):
         archive = ROOT / "evidence" / folder
-        comparisons[label] = series(archive, archive / "01-agent.zip" if label == "RC1" else CURRENT_PACKAGE)
+        comparisons[label] = series(archive, archive / "01-agent.zip" if label == "RC1" else V160_PACKAGE)
     assert_independent_series(comparisons)
     slots = [(s["dataset"], s["run"]) for s in plan["slots"]]
     clocks = json.loads((directory / "timings.json").read_bytes())

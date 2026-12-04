@@ -97,7 +97,7 @@ def archived_replies(root, package_sha):
 
 
 def review(root=ROOT):
-    sha = digest((root / "submission/01-agent.zip").read_bytes())
+    sha = digest((root / "evidence/v1.6.0/01-agent.zip").read_bytes())
     refs = {group: content(root / "fixtures" / folder / "Эталон.xlsx") for group, folder in DATASETS.items()}
     records = []
     probes = {}

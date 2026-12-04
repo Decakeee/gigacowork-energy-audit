@@ -31,7 +31,7 @@ class ReplyReviewTests(unittest.TestCase):
         self.assertEqual(example_errors(changed, self.gold), ["registry_example"])
 
     def test_compact_log_cannot_substitute_last_reply_for_a_different_one(self):
-        sha = digest((ROOT / "submission/01-agent.zip").read_bytes())
+        sha = digest((ROOT / "evidence/v1.6.0/01-agent.zip").read_bytes())
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for path in (ROOT / "evidence/gigachat").glob("*/run-*/run.json"):

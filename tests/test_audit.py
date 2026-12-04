@@ -150,7 +150,7 @@ class AuditTests(unittest.TestCase):
         datasets = self.temp / "Контрольные наборы"
         task = self.temp / "Пустая рабочая папка"
         task.mkdir()
-        with ZipFile(ROOT / "candidate/01-agent.zip") as outer:
+        with ZipFile(ROOT / "submission/01-agent.zip") as outer:
             self.assertEqual(set(outer.namelist()), {"electricity-audit.zip", "system-prompt.txt", "Установка.md"})
             outer.extractall(installer)
         with ZipFile(installer / "electricity-audit.zip") as inner:

@@ -13,6 +13,24 @@ from check_downloads import check_collection
 def verify_trial(folder, package, require_all=False):
     collection = json.loads((folder / "collection.json").read_bytes())
     report = check_collection(collection, folder, package=package)
+    if (folder / "plan.json").is_file():
+        plan = json.loads((folder / "plan.json").read_bytes())
+        slots = plan["slots"]
+        keys = [(s["dataset"], s["run"]) for s in slots]
+        if (plan["agent_zip_sha256"] != report["agent_zip_sha256"] or plan["text"] != ""
+                or keys != [(r["dataset"], r["run"]) for r in collection]):
+            raise ValueError("Архив или состав серии расходится с планом.")
+        started = datetime.fromisoformat(plan["recorded_utc"])
+        by_slot = dict(zip(keys, slots))
+        for row in collection:
+            if datetime.fromisoformat(row["submitted_utc"].replace("Z", "+00:00")) < started:
+                raise ValueError("План зарегистрирован после отправки задачи.")
+        for run in report["runs"]:
+            sources = by_slot[(run["dataset"], run["run"])]["inputs"].values()
+            planned = sorted((s["in_task"], s["sha256"]) for s in sources)
+            actual = sorted((s["name"], s["sha256"]) for s in run["input_passport"].values())
+            if actual != planned:
+                raise ValueError("Имена или контрольные суммы трёх вложений расходятся с планом.")
     tasks = set()
     for row in collection:
         identity = row["task_sha256"]

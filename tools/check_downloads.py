@@ -31,7 +31,7 @@ from reconcile import run
 
 DIRECTORY = ROOT / "evidence/gigacowork"
 PROTOCOL = DIRECTORY / "downloads.json"
-CURRENT_PACKAGE = ROOT / "submission/01-agent.zip"
+V160_PACKAGE = ROOT / "evidence/v1.6.0/01-agent.zip"
 RC1_SHA256 = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
 DATE_TAGS = {"{http://purl.org/dc/terms/}created", "{http://purl.org/dc/terms/}modified"}
 SPACE = "{http://www.w3.org/XML/1998/namespace}space"
@@ -228,7 +228,7 @@ def check_retained_source(directory, runs):
     return kept_source
 
 
-def check_collection(collection, directory=DIRECTORY, *, partial=False, package=CURRENT_PACKAGE):
+def check_collection(collection, directory=DIRECTORY, *, partial=False, package=V160_PACKAGE):
     """Числа выводятся из книг. Способ получения и время скачивания фиксирует оператор браузера."""
     observations = {}
     for item in collection:
@@ -260,7 +260,7 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False, package=
         raise ValueError("Для пустого кандидатного среза укажите наблюдаемую причину отсутствия запусков.")
     package_bytes = package.read_bytes()
     archive_sha = hashlib.sha256(package_bytes).hexdigest()
-    packages = (CURRENT_PACKAGE, ROOT / "candidate/01-agent.zip")
+    packages = (V160_PACKAGE, ROOT / "submission/01-agent.zip")
     known = {hashlib.sha256(p.read_bytes()).hexdigest() for p in packages if p.is_file()}
     if archive_sha not in known and archive_sha != RC1_SHA256:
         raise ValueError("Для повтора укажите известный установочный ZIP этой серии.")
@@ -368,7 +368,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-from", type=Path, help="Сохранить новый протокол по отдельному журналу получения")
     parser.add_argument("--directory", type=Path, default=DIRECTORY, help="Каталог с replies.json и скачанными книгами")
-    parser.add_argument("--package", type=Path, default=CURRENT_PACKAGE, help="Установочный архив соответствующей серии")
+    parser.add_argument("--package", type=Path, default=V160_PACKAGE, help="Установочный архив соответствующей серии")
     parser.add_argument("--partial", action="store_true", help="Промежуточный отдельный протокол с перечнем отсутствующих задач")
     args = parser.parse_args()
     try:

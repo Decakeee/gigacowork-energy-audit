@@ -96,6 +96,30 @@ class ExcelRegressions(unittest.TestCase):
             with self.subTest(fmt=fmt, amount=amount):
                 self.assertEqual(percent_format(fmt, amount), expected)
 
+    def test_strict_threshold_on_both_axes_before_display_rounding(self):
+        rows = [bill("ГРАНИЦА", "121"), bill("ЭНЕРГИЯ", "121.0000001"), bill("РУБЛИ", "121")]
+        for row, money in zip(rows, ["110", "110", "110.0000001"]):
+            row[BILL.index("net")] = money
+        write(self.bill, BILL, rows)
+        _, book = self.report()
+        decisions = [(r[1], r[-2]) for r in list(book["Журнал решений"].values)[1:]]
+        self.assertEqual(decisions, [("ГРАНИЦА", NORMAL), ("ЭНЕРГИЯ", OVER), ("РУБЛИ", OVER)])
+
+    def test_percent_issue_points_to_reordered_column_on_nonactive_sheet(self):
+        # Отчёт должен указать физическую ячейку даже за титульным листом и преамбулой.
+        order = ["doc", "qty", "unit", "net", "start", "end", "type", "period", "id", "account", "meter"]
+        row = dict(zip(BILL, bill("ФОРМАТ", 1.1)))
+        def layout(page):
+            page.insert_rows(1, 2)
+            page["A1"] = "Начисления за январь"
+            page["B4"].number_format = "0%"
+            page.parent.create_sheet("Обложка", 0)["A1"] = "Отчёт за январь"
+            page.parent.active = 0
+        write(self.bill, order, [[row[key] for key in order]], layout)
+        _, book = self.report()
+        entry = list(book["Реестр исключений"].values)[1]
+        self.assertEqual(entry[3:6], ("ФОРМАТ", QUERY, "B4 (Потребление): процентный формат вместо абсолютной величины"))
+
     def test_stale_dimensions_and_late_header(self):
         def preamble(page):
             page.insert_rows(1, 40)
