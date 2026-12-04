@@ -1,5 +1,6 @@
 """Формирование книги и сообщения для сотрудника проверки."""
 import os
+import re
 import tempfile
 from collections import Counter
 from decimal import Decimal
@@ -148,6 +149,12 @@ def link_to_row(cell, sheet_name, row):
     """Внутренний переход сохраняет фактический тип и содержимое ячейки."""
     cell.hyperlink = Hyperlink(ref=cell.coordinate, location=f"'{sheet_name}'!A{row}")
 
+def cell_category(reason):
+    match = re.fullmatch(r"[A-Z]+[0-9]+ \(([^)]+)\): (процентный формат вместо абсолютной величины|пересчёт формулы не завершён)", reason)
+    if match:
+        title = "Процентный формат" if match[2].startswith("процентный") else "Незавершённый пересчёт"
+        return f"{title} в колонке «{match[1]}»"
+
 
 def create_report(inputs, target, thresholds, manifest=None):
     book = Workbook()
@@ -157,7 +164,7 @@ def create_report(inputs, target, thresholds, manifest=None):
     detail = sheet(book, "Отклонения", DETAIL, [17, 14, 21, 22, 18, 19, 17, 20, 19, 19, 19, 30, 66])
     exc = sheet(book, "Реестр исключений", EXCEPTIONS, [16, 18, 14, 20, 30, 45, 54])
     log = sheet(book, "Журнал решений", LOG, [16, 20, 18, 14, 12, 30, 72])
-    directory, rates = indexes(inputs["stores"], inputs["norms"])
+    directory, rates = indexes(inputs["stores"], inputs["norms"], inputs["charges"])
     seen, counts, reasons = {}, Counter(), Counter()
     decisions = []
     for source in inputs["charges"]:
@@ -165,6 +172,7 @@ def create_report(inputs, target, thresholds, manifest=None):
         decision = decide(source, directory, rates, seen, thresholds, trace=trace)
         decisions.append((source, *decision, trace))
     month_notes, alerts = monthly_checks(decisions, thresholds)
+    cell_counts = Counter(cell_category(result[-1]) for _, result, _, action, _ in decisions if action)
     flagged, examples, sample_over = [], {}, ""
     registry_row = 1
     for excel_row, (source, result, rule, action, trace) in enumerate(decisions, 2):
@@ -189,6 +197,9 @@ def create_report(inputs, target, thresholds, manifest=None):
             category = "Дубль документа" if status == DUP else reason
             if reason.startswith("Реквизиты:"):
                 category = "Расхождение или пропуск реквизитов"
+            group = cell_category(reason)
+            if group and cell_counts[group] > 1:
+                category = group
             reasons[category] += 1
             where = f"Документ {source['doc']}" if source['doc'] is not None else f"Исходная строка {source['line']}"
             examples.setdefault(category, f"{where} — {reason}. {action}")

@@ -1,7 +1,7 @@
 """Независимый эталон текста. Использует только три размеченных листа и шесть пар действий."""
 from os.path import commonprefix
 
-from chat_audit import expected_chat, reason_counts
+from chat_audit import expected_chat, reason_counts, registry_categories
 
 
 DEVIATIONS = {
@@ -31,9 +31,7 @@ def expected_bodies(sheets, delivery, *, fallback=False):
     first_over = next((f"Отклонения. Документ {r[1]}. {r[-1].split(' Месяц:', 1)[0]}"
                        for r in ledger if r[-2] == "Превышение"), "")
     sample = ""
-    for line, _, _, doc, status, reason, action in registry:
-        category = ("Дубль документа" if status == "Исключение: дубль" else
-                    "Расхождение или пропуск реквизитов" if reason.startswith("Реквизиты:") else reason)
+    for (line, _, _, doc, status, reason, action), category in zip(registry, registry_categories(sheets)):
         if category == top[0]:
             where = f"Документ {doc}" if doc is not None else f"Исходная строка {line}"
             sample = f"Реестр исключений. {where} — {reason}. {action}"

@@ -49,7 +49,8 @@ jobs:
           python tools/check_downloads.py --directory evidence/gigacowork-recovery
           python tools/check_serial_delivery.py
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-d --package evidence/v1.6.0/01-agent.zip --require-all
-          python tools/check_delivery_trial.py evidence/gigacowork-delivery-e --package submission/01-agent.zip --require-all
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-e --package evidence/v1.6.1/01-agent.zip --require-all
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-g --package submission/01-agent.zip --require-all
           python tools/check_percent_trial.py
           python tools/compare_native.py --check evidence/native-comparison.json
           python tools/measure_native_local.py --package evidence/v1.6.0/01-agent.zip --check evidence/native-local-timing.json

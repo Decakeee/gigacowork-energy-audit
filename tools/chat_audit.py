@@ -10,16 +10,29 @@ def expected_chat(sheets):
     return list(zip(("Проверено строк", "В норме", "Превышений", "Исключений", "Требуют уточнения"), statuses))
 
 
-def reason_counts(sheets):
-    counts = Counter()
-    for row in sheets["Реестр исключений"][1:]:
+def registry_categories(sheets):
+    rows = sheets["Реестр исключений"][1:]
+    groups = []
+    titles = {"процентный формат вместо абсолютной величины": "Процентный формат",
+              "пересчёт формулы не завершён": "Незавершённый пересчёт"}
+    for row in rows:
+        address, sep, issue = row[5].partition(": ")
+        match = re.fullmatch(r"[A-Z]+\d+ \((.+)\)", address)
+        groups.append(f"{titles[issue]} в колонке «{match[1]}»" if sep and match and issue in titles else None)
+    frequencies = Counter(groups)
+    for row, group in zip(rows, groups):
         status, reason = row[4:6]
         if status == "Исключение: дубль":
             reason = "Дубль документа"
         elif reason.startswith("Реквизиты:"):
             reason = "Расхождение или пропуск реквизитов"
-        counts[reason] += 1
-    return counts
+        elif group and frequencies[group] > 1:
+            reason = group
+        yield reason
+
+
+def reason_counts(sheets):
+    return Counter(registry_categories(sheets))
 
 
 def reply_errors(reply, sheets, strict_template=True, *, attachment_present=None):

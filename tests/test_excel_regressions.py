@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -12,6 +13,7 @@ from openpyxl import Workbook, load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skill/scripts"))
+sys.path.insert(0, str(ROOT / "tools"))
 from inputs import ALIASES, identifier, number, percent_format, read_input
 from reconcile import run
 from rules import DUP, NORMAL, OVER, QUERY
@@ -43,6 +45,20 @@ def write(path, keys, data, prepare=None):
 
 def bill(doc="Д-1", qty=90):
     return ["ТТ-01", "00409", "С01", MONTH, MONTH, END, doc, "основное", qty, "кВт·ч", 100]
+
+
+def save_formula_cache(path, address, formula, cached):
+    original = BytesIO(path.read_bytes())
+    with ZipFile(original) as src, ZipFile(path, "w") as dst:
+        for name in src.namelist():
+            data = src.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                sheet = ET.fromstring(data)
+                cell = sheet.find(f".//s:c[@r='{address}']", NS)
+                assert cell.findtext("s:f", namespaces=NS) == formula
+                cell.find("s:v", NS).text = str(cached)
+                data = ET.tostring(sheet, encoding="utf-8")
+            dst.writestr(name, data)
 
 
 class ExcelRegressions(unittest.TestCase):
@@ -240,24 +256,67 @@ class ExcelRegressions(unittest.TestCase):
         write(self.bill, BILL, [bill(), bill("Д-2")], formulas)
         # openpyxl пишет формулы без кеша. В первой строке воспроизводим
         # сохранённый результат табличного редактора, вторую оставляем исходной.
-        original = self.root / "перед-кешированием.xlsx"
-        self.bill.rename(original)
-        with ZipFile(original) as src, ZipFile(self.bill, "w") as dst:
-            for name in src.namelist():
-                data = src.read(name)
-                if name == "xl/worksheets/sheet1.xml":
-                    sheet = ET.fromstring(data)
-                    cell = sheet.find(".//s:c[@r='I2']", NS)
-                    self.assertEqual(cell.findtext("s:f", namespaces=NS), "45+45")
-                    cell.find("s:v", NS).text = "90"
-                    data = ET.tostring(sheet, encoding="utf-8")
-                dst.writestr(name, data)
+        save_formula_cache(self.bill, "I2", "45+45", 90)
         _, book = self.report()
         log = book["Журнал решений"]
         self.assertEqual((log["F2"].value, log["F3"].value), (NORMAL, QUERY))
         self.assertIn("результаты формул: I2", log["A2"].comment.text)
         self.assertIn("I3 (Потребление): у формулы нет сохранённого результата", log["A3"].comment.text)
         self.assertIsNone(book["Отклонения"]["C3"].value)
+
+    def test_explicit_incomplete_calculation_quarantines_only_formula_rows(self):
+        for complete, expected in ((False, QUERY), (True, NORMAL)):
+            with self.subTest(complete=complete):
+                def setup(page):
+                    page["I2"] = "=100+100"
+                    page.parent.calculation.calcMode = "manual"
+                    page.parent.calculation.calcCompleted = complete
+                write(self.bill, BILL, [bill(), bill("Д-2", 140)], setup)
+                save_formula_cache(self.bill, "I2", "100+100", 90)
+                _, book = self.report()
+                self.assertEqual([r[-2] for r in list(book["Журнал решений"].values)[1:]], [expected, OVER])
+                if not complete:
+                    self.assertIsNone(book["Отклонения"]["C2"].value)
+                    entry = list(book["Реестр исключений"].values)[1]
+                    self.assertIn("I2 (Потребление)", entry[5])
+                    self.assertIn("Пересчитайте и сохраните", entry[6])
+
+    def test_unplaced_norm_only_blocks_applicable_store_and_versions(self):
+        write(self.bill, BILL, [bill(qty=150)])
+        current = ["ТТ-01", MONTH, 200, "кВт·ч", 100, "А", date(2025, 12, 1)]
+        for store, since, expected in (("ТТ-01", MONTH, QUERY), ("ТТ-01", None, QUERY),
+                                        ("ТТ-01", date(2025, 11, 1), NORMAL),
+                                        ("ТТ-01", date(2026, 2, 1), NORMAL), ("ТТ-02", MONTH, NORMAL)):
+            with self.subTest(store=store, since=since):
+                write(self.norm, NORM, [current, [store, "2026-01?", 100, "кВт·ч", 100, "Б", since]])
+                _, book = self.report()
+                self.assertEqual(book["Журнал решений"]["F2"].value, expected)
+                if expected == QUERY:
+                    reason = book["Реестр исключений"]["F2"].value
+                    for text in (self.norm.name, "Выгрузка за январь", "B3"):
+                        self.assertIn(text, reason)
+                    self.assertIsNone(book["Отклонения"]["E2"].value)
+
+    def test_unplaced_norm_without_any_valid_month_is_reported(self):
+        write(self.bill, BILL, [bill()])
+        write(self.norm, NORM, [["ТТ-01", None, 100, "кВт·ч", 100, "А", MONTH]])
+        _, book = self.report()
+        self.assertIn("B2", book["Реестр исключений"]["F2"].value)
+
+    def test_five_percent_cells_share_one_chat_reason_and_keep_all_addresses(self):
+        def percent(page):
+            for i in range(2, 7):
+                page[f"I{i}"].number_format = "0%"
+        write(self.bill, BILL, [bill(f"П-{i}", 1.1) for i in range(5)], percent)
+        result, book = self.report()
+        self.assertEqual(result["reasons"], {"Процентный формат в колонке «Потребление»": 5})
+        for i in range(2, 7):
+            self.assertTrue(book["Реестр исключений"][f"F{i}"].value.startswith(f"I{i} ("))
+        from response import factual_reply
+        from exact_reply import expected_bodies
+        sheets = {page.title: list(page.values) for page in book}
+        body = factual_reply(result, delivery="card")
+        self.assertIn(body, expected_bodies(sheets, "card", fallback=True).values())
 
     def test_multi_part_identifiers_do_not_merge_stores(self):
         self.assertEqual(identifier("ТТ-01-02"), identifier("тт_1.2"))

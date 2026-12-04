@@ -8,6 +8,7 @@ from io import BytesIO
 from math import isfinite
 
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
 
 def words(value):
@@ -271,8 +272,14 @@ def _columns(role, keys, location):
     return columns
 
 
-def _read_cached_formulas(path, title, pending, content):
+def _read_cached_formulas(path, title, pending, content, calculation):
     """Читает сохранённые результаты формул только при их наличии в значимых полях."""
+    if calculation is not None and calculation.calcCompleted is False:
+        for entries in pending.values():
+            for record, key, _, address in entries:
+                field_issue(record, key, address, "пересчёт формулы не завершён")
+                record.setdefault("stale_formulas", {})[key] = record["cell_issues"][-1]
+        return
     cached = load_workbook(path if content is None else BytesIO(content),
                            read_only=True, data_only=True, keep_links=False)
     try:
@@ -303,6 +310,8 @@ def _source_record(row, columns, path, title, line, pending):
     record = {"line": line, "file": path.name, "sheet": title}
     for key, col in columns.items():
         cell = row[col] if col < len(row) else None
+        if key == "period":
+            record["period_cell"] = f"{get_column_letter(col + 1)}{line}"
         if cell is not None and cell.data_type == "f":
             record[key] = None
             pending.setdefault(line, []).append((record, key, col, cell.coordinate))
@@ -371,7 +380,7 @@ def read_input(path, content=None):
                                      "или объедините части одной выгрузки с общей шапкой.")
                 records.append(_source_record(row, columns, path, sheet.title, line, pending))
             if pending:
-                _read_cached_formulas(path, sheet.title, pending, content)
+                _read_cached_formulas(path, sheet.title, pending, content, book.calculation)
         if chosen:
             return chosen[1], records
         if len(declared) == 1:

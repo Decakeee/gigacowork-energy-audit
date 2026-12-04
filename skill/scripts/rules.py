@@ -80,12 +80,21 @@ class ActiveNorm(NamedTuple):
 
 
 MISSING_NORM = ActiveNorm(None, "Нет норматива", "Запросить действующий норматив на этот месяц.")
+RECALCULATE = "Пересчитайте и сохраните исходную книгу, затем повторите сверку."
+
+
+def norm_values(row):
+    return (label(row["version"]), unit_key(row["unit"]),
+            comparable(row["norm_qty"], number), comparable(row["norm_net"], number))
 
 
 def select_norm(period, rows):
     """Выбирает норматив один раз на магазин и месяц, до обработки документов."""
     dated = [(day(row["since"]), row) for row in rows]
     if any(since is None for since, _ in dated):
+        stale = [row for since, row in dated if since is None and "since" in row.get("stale_formulas", {})]
+        if stale:
+            return ActiveNorm(None, stale[0]["stale_formulas"]["since"], RECALCULATE, tuple(stale))
         return ActiveNorm(None, "Неизвестна дата действия норматива", "Уточнить дату действия версии.",
                           tuple(row for since, row in dated if since is None))
     eligible = [(since, row) for since, row in dated if since <= period]
@@ -94,9 +103,7 @@ def select_norm(period, rows):
     latest = max(since for since, _ in eligible)
     active = [row for since, row in eligible if since == latest]
     if len(active) > 1:
-        variants = {(label(row["version"]), unit_key(row["unit"]),
-                     comparable(row["norm_qty"], number), comparable(row["norm_net"], number))
-                    for row in active}
+        variants = {norm_values(row) for row in active}
         if len(variants) > 1:
             return ActiveNorm(None, "Неоднозначная версия норматива",
                               "Согласовать единственную действующую запись.", tuple(active))
@@ -105,15 +112,41 @@ def select_norm(period, rows):
     return ActiveNorm(min(active, key=lambda row: row.get("line", 0)))
 
 
-def indexes(stores, norms):
-    directory, rates = defaultdict(list), defaultdict(list)
+def indexes(stores, norms, charges=()):
+    directory, rates, unknown = defaultdict(list), defaultdict(list), defaultdict(list)
     for row in stores:
         directory[identifier(label(row["id"]))].append(row)
     for row in norms:
         period = day(row["period"], month=True)
-        if period is not None:
-            rates[identifier(label(row["id"])), period].append(row)
-    return directory, {key: select_norm(key[1], rows) for key, rows in rates.items()}
+        store = identifier(row["id"])
+        if period is None:
+            unknown[store].append((day(row["since"]), row))
+        else:
+            rates[store, period].append(row)
+    if unknown:
+        for row in charges:
+            store, period = identifier(row["id"]), day(row["period"], month=True)
+            if store in unknown and period is not None:
+                rates.setdefault((store, period), [])
+    selected = {}
+    for (store, period), rows in rates.items():
+        active = select_norm(period, rows)
+        current = active.row
+        since = day(current["since"]) if current else None
+        candidates = [r for effective, r in unknown.get(store, ())
+                      if (effective is None or effective <= period)
+                      and (not current or effective is None or effective >= since)
+                      and (not current or norm_values(r) != norm_values(current))]
+        if candidates:
+            first = candidates[0]
+            where = f"«{first.get('file', 'Нормативы')}», лист «{first.get('sheet', '')}», {first.get('period_cell', first.get('line', ''))}"
+            issue = first.get("stale_formulas", {}).get("period")
+            reason = f"Не определён период возможного норматива: {where}"
+            active = ActiveNorm(None, f"{reason}. {issue}" if issue else reason,
+                                RECALCULATE if issue else "Проверьте период в таблице нормативов и повторите сверку.",
+                                tuple(candidates + ([current] if current else list(active.candidates))))
+        selected[store, period] = active
+    return directory, selected
 
 
 def decide(row, directory, rates, seen, thresholds, trace=None):
@@ -144,6 +177,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
                 if differences:
                     trace["conflicting_duplicate"] = first
 
+    if row.get("stale_formulas"):
+        return result(1, QUERY, "; ".join(row["stale_formulas"].values()), RECALCULATE)
     for valid, field, raw_value in [(store, "ID магазина", row["id"]), (period, "период", row["period"]),
                                     (qty is not None, "потребление", row["qty"])]:
         if not valid:
@@ -184,6 +219,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         return result(5, PARTIAL, "Даты покрывают часть календарного месяца", "Проверить дни начисления.")
 
     # Номер счёта и заводской номер сохраняют ведущие нули и разделители.
+    if known_ids[0].get("stale_formulas"):
+        return result(2, QUERY, "; ".join(known_ids[0]["stale_formulas"].values()), RECALCULATE)
     issues = []
     for key, title in (("account", "лицевой счёт"), ("meter", "счётчик")):
         actual = identity_key(row.get(key))
@@ -206,6 +243,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         return result(6, QUERY, selected.reason, selected.action)
     if trace is not None:
         trace["norm"] = norm
+    if norm.get("stale_formulas"):
+        return result(6, QUERY, "; ".join(norm["stale_formulas"].values()), RECALCULATE)
     nq, nn = number(norm["norm_qty"]), number(norm["norm_net"])
     if not label(norm["version"]) or nq is None or nn is None or nq <= 0 or nn <= 0:
         issues = norm.get("measure_issues", {})
