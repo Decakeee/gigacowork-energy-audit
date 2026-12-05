@@ -6,13 +6,10 @@ import subprocess
 import sys
 import tempfile
 
-from verify import ROOT, verify
+from verify import DATASETS, ROOT, verify
 from gigachat_run import chat_reply, model_brief
 from harness import unpack
 from replay import compare_reports
-
-DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
-
 
 def check(directory, package, output):
     with tempfile.TemporaryDirectory() as temp:

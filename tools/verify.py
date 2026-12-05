@@ -18,6 +18,7 @@ from exact_reply import exact_body
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = ROOT/"fixtures/Эталон.xlsx"
+DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
 MAX_CELL_EXAMPLES = 25
 
 

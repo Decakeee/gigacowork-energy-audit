@@ -1,9 +1,11 @@
 """Локальная сверка результатов из пространства заказчика с независимым эталоном."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 import sys
 from contextlib import closing
 from xml.etree.ElementTree import ParseError
@@ -15,12 +17,14 @@ from openpyxl.utils.exceptions import InvalidFileException
 from chat_audit import reply_errors
 from exact_reply import exact_body
 from native_delivery import click_outcome, native_filename
-from verify import ROOT, content, passes_workbook, score
+from verify import DATASETS, ROOT, content, passes_workbook, score
 from replay import ROLES, retrieve
 from inputs import read_input
 from provenance import ENGINE_FILES, manifest, sha256
 
 MANIFEST = "набор.json"
+FULL_PLAN = "план-серии.json"
+RELEASE_PACKAGE = ROOT / "submission/01-agent.zip"
 
 
 def snapshot(dataset, config=None):
@@ -40,19 +44,49 @@ def snapshot(dataset, config=None):
     return {"version": 1, "sha256": hashes}
 
 
-def datasets(blind):
+def datasets(blind, full=False):
     if blind:
         return {"blind": blind}
-    return {"base": ROOT/"fixtures", "stores": ROOT/"fixtures/Магазины", "monthly": ROOT/"fixtures/Месяц"}
+    return {name: ROOT / "fixtures" / path for name, path in DATASETS.items() if full or name != "winter"}
 
 
-def prepare(folder, sets, config=None):
+def runs_for(group, full):
+    return range(1, 5 if full and group == "base" else 4)
+
+
+def full_plan(sets, package):
+    if set(sets) != set(DATASETS):
+        raise ValueError("Для полной серии нужны четыре штатных набора.")
+    return {"version": 1, "agent_zip_sha256": sha256(package.read_bytes()),
+            "tasks": [[name, n] for n in range(1, 4) for name in DATASETS] + [["base", 4]]}
+
+
+def prepare(folder, sets, config=None, *, full=False, package=None):
     manifests = {group: snapshot(dataset, config) for group, dataset in sets.items()}
-    folder.mkdir(parents=True, exist_ok=False)
+    plan = full_plan(sets, package or RELEASE_PACKAGE) if full else None
+    if folder.exists():
+        raise FileExistsError(f"Каталог наблюдений уже существует: {folder}")
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=folder.parent) as temp:
+        staging = Path(temp) / "пилот"
+        staging.mkdir()
+        write_forms(staging, sets, manifests, full)
+        if full:
+            inputs = staging / "base/run-4/Вход"
+            inputs.mkdir()
+            for source in (sets["base"] / "Вход").glob("*.xlsx"):
+                name = "Сверка.xlsx" if source.name == "Начисления.xlsx" else source.name
+                copyfile(source, inputs / name)
+            plan["recorded_utc"] = datetime.now(timezone.utc).isoformat()
+            (staging / FULL_PLAN).write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+        staging.rename(folder)
+
+
+def write_forms(folder, sets, manifests, full):
     for group in sets:
         (folder/group).mkdir()
         (folder/group/MANIFEST).write_text(json.dumps(manifests[group], ensure_ascii=False, indent=2), encoding="utf-8")
-        for i in range(1,4):
+        for i in runs_for(group, full):
             task = folder/group/f"run-{i}"
             task.mkdir(parents=True)
             form = {"dataset_manifest":MANIFEST, "task_id":"", "sent_at":"", "file_ready_at":"", "input_text":None,
@@ -108,7 +142,7 @@ def verify_receipt(task, card, identity, ready):
         raise ValueError("Размер или SHA-256 скачанной книги расходятся с квитанцией.")
 
 
-def inspect(task, dataset, used_ids, used_cards, expected):
+def inspect(task, dataset, used_ids, used_cards, expected, *, input_dir=None, planned_at=None):
     errors = []
     try:
         form = json.loads((task/"наблюдение.json").read_text(encoding="utf-8-sig"))
@@ -123,7 +157,7 @@ def inspect(task, dataset, used_ids, used_cards, expected):
     if not identity or identity in used_ids:
         errors.append("Отсутствует уникальный идентификатор задачи.")
     used_ids.add(identity)
-    files = sorted(p.name for p in (dataset/"Вход").glob("*.xlsx"))
+    files = sorted(p.name for p in (input_dir or dataset/"Вход").glob("*.xlsx"))
     names = form.get("attachment_names")
     if (len(files) != 3 or not isinstance(names, list) or not all(isinstance(n,str) for n in names)
             or sorted(names) != files or form.get("input_text") != ""
@@ -132,6 +166,8 @@ def inspect(task, dataset, used_ids, used_cards, expected):
     seconds = None
     try:
         seconds = elapsed(form)
+        if planned_at and datetime.fromisoformat(form["sent_at"].replace("Z", "+00:00")) < planned_at:
+            errors.append("Задача отправлена до регистрации плана серии.")
         if not 0 < seconds <= 60:
             errors.append("Время вне интервала (0; 60] секунд.")
     except ValueError as exc:
@@ -190,8 +226,28 @@ def inspect(task, dataset, used_ids, used_cards, expected):
             "provenance_passed": origin_ok, "exact_body": exact, **clicks}
 
 
-def review(folder, sets, config=None, package=None):
+def collision_manifest(expected, inputs):
+    sources = {role: dict(record) for role, record in expected["inputs"].items()}
+    sources["charges"]["name"] = "Сверка.xlsx"
+    planned = {r["name"]: r["sha256"] for r in sources.values()}
+    actual = {p.name: sha256(p.read_bytes()) for p in inputs.glob("*.xlsx")}
+    return dict(expected, inputs=sources), actual == planned
+
+
+def review(folder, sets, config=None, package=None, *, full=False):
     groups, used, cards = {}, set(), set()
+    plan_errors = []
+    planned_at = None
+    if full:
+        package = package or RELEASE_PACKAGE
+        try:
+            saved = json.loads((folder / FULL_PLAN).read_bytes())
+            planned_at = datetime.fromisoformat(saved.pop("recorded_utc").replace("Z", "+00:00"))
+            if planned_at.utcoffset() is None or saved != full_plan(sets, package):
+                raise ValueError("Время, состав задач или архив агента расходятся с планом полной серии.")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            planned_at = None
+            plan_errors.append(f"Не удалось подтвердить план серии: {exc}")
     for group, dataset in sets.items():
         manifest_path = folder/group/MANIFEST
         unchanged = None
@@ -216,17 +272,25 @@ def review(folder, sets, config=None, package=None):
             expected = None
             input_errors.append(f"Не удалось вычислить паспорт по исходным файлам: {exc}")
         runs = []
-        for i in range(1,4):
+        for i in runs_for(group, full):
+            task = folder / group / f"run-{i}"
+            input_dir = task / "Вход" if full and group == "base" and i == 4 else None
             try:
-                run = inspect(folder/group/f"run-{i}", dataset, used, cards, expected)
+                passport, inputs_ok = expected, True
+                if input_dir and expected:
+                    passport, inputs_ok = collision_manifest(expected, input_dir)
+                run = inspect(task, dataset, used, cards, passport, input_dir=input_dir, planned_at=planned_at)
+                if not inputs_ok:
+                    run["errors"].append("В контрольном комплекте с именем «Сверка.xlsx» изменились имена или байты входов.")
             except (OSError, ValueError, TypeError, KeyError, SyntaxError, BadZipFile) as exc:
                 run = {"errors":[f"Не удалось прочитать материалы: {exc}"]}
             runs.append(run)
         hashes = [r["workbook"]["sha256"] for r in runs if r.get("workbook")]
-        stable = len(hashes) == 3 and len(set(hashes)) == 1
+        stable = len(hashes) == len(runs) and len(set(hashes)) == 1
         groups[group] = {"consistent":stable, "dataset_unchanged":unchanged, "dataset_errors":input_errors,
                          "passed":stable and not input_errors and all(not r["errors"] for r in runs), "runs":runs}
-    return {"technical_pass":bool(groups) and all(g["passed"] for g in groups.values()), "groups":groups}
+    return {"technical_pass": bool(groups) and not plan_errors and all(g["passed"] for g in groups.values()),
+            "groups": groups, **({"plan_errors": plan_errors} if full else {})}
 
 
 if __name__ == "__main__":
@@ -234,14 +298,21 @@ if __name__ == "__main__":
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--init",type=Path,help="Создать новый каталог для наблюдений")
     mode.add_argument("--check",type=Path,help="Проверить книги, чат и наблюдения")
-    p.add_argument("--blind",type=Path,help="Отдельный путь к закрытым Вход/ и Эталон.xlsx заказчика")
+    series = p.add_mutually_exclusive_group()
+    series.add_argument("--blind",type=Path,help="Отдельный путь к закрытым Вход/ и Эталон.xlsx заказчика")
+    series.add_argument("--full", action="store_true", help="Четыре набора по три задачи и проверка коллизии имени")
     p.add_argument("--config", type=Path, help="Согласованный файл параметров для проверки паспорта")
     p.add_argument("--package", type=Path, help="Установочный ZIP версии, выбранной для проверки")
     args = p.parse_args()
+    full = args.full or bool(args.check and any((args.check / marker).exists()
+                                                for marker in (FULL_PLAN, "winter", "base/run-4")))
+    if full and args.blind:
+        p.error("Для закрытого набора укажите отдельный каталог наблюдений.")
+    sets = datasets(args.blind, full)
     if args.init:
-        prepare(args.init,datasets(args.blind),args.config)
+        prepare(args.init, sets, args.config, full=full, package=args.package)
     else:
-        report = review(args.check,datasets(args.blind),args.config,args.package)
+        report = review(args.check, sets, args.config, args.package, full=full)
         out = args.check/"результат-проверки.json"
         out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(f"Техническая проверка: {report['technical_pass']}. Подробности: {out}")

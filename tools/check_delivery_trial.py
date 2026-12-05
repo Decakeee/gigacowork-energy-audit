@@ -8,8 +8,7 @@ import re
 import sys
 
 from check_downloads import check_collection
-from check_evidence import DATASETS
-from verify import ROOT
+from verify import DATASETS, ROOT
 
 
 def verify_trial(folder, package, require_all=False, plan_path=None):
