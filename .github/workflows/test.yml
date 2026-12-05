@@ -48,7 +48,8 @@ jobs:
           python tools/check_downloads.py --directory evidence/gigacowork-rc1-complete --package evidence/gigacowork-rc1-complete/01-agent.zip
           python tools/check_downloads.py --directory evidence/gigacowork-recovery
           python tools/check_serial_delivery.py
-          python tools/check_delivery_trial.py evidence/gigacowork-delivery-d --package evidence/v1.6.0/01-agent.zip --require-all
+          # У архивной задачи D stores/1 отсутствует время отправки. Сверяем сохранённый итог.
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-d --plan evidence/gigacowork-serial/plan.json --package evidence/v1.6.0/01-agent.zip
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-e --package evidence/v1.6.1/01-agent.zip --require-all
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-g --package submission/01-agent.zip --require-all
           python tools/check_percent_trial.py

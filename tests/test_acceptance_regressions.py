@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from chat_audit import reply_errors
 from acceptance import MANIFEST, prepare, review
+from check_delivery_trial import verify_trial
 from verify import content, passes_workbook, score, verify
 
 
@@ -62,6 +63,32 @@ class AcceptanceRegressionTests(unittest.TestCase):
         self.assertEqual(result["invented"], 1)
         self.assertFalse(passes_workbook(result))
         self.assertIn("Норматив, кВт·ч", result["errors"][0][2])
+        diff = result["cell_differences"][0]
+        self.assertEqual((diff["sheet"], diff["cell"], diff["formula"]), ("Отклонения", "E" + str(result["errors"][0][1]), "=100+50"))
+        self.assertIsNone(diff["expected"])
+        self.assertIsNone(diff["actual"])
+
+    def test_diagnostics_include_source_and_limit_examples_without_losing_totals(self):
+        def change_rules(book):
+            for row in list(book["Журнал решений"].rows)[1:]:
+                row[4].value = 99
+        result = self.altered_book(change_rules)
+        first = result["cell_differences"][0]
+        self.assertEqual((first["cell"], first["source_line"], first["field"], first["actual"]), ("E2", 2, "Правило", 99))
+        self.assertNotEqual(first["expected"], first["actual"])
+        self.assertEqual((len(result["cell_differences"]), result["mismatched_cells"]), (25, 28))
+
+    def test_release_requires_predeclared_gold_for_every_run(self):
+        original = ROOT / "evidence/gigacowork-delivery-g"
+        package = ROOT / "submission/01-agent.zip"
+        copyfile(original / "collection.json", self.work / "collection.json")
+        with self.assertRaisesRegex(ValueError, "исходный план"):
+            verify_trial(self.work, package, require_all=True)
+        plan = json.loads((original / "plan.json").read_bytes())
+        plan["slots"][-1]["gold_sha256"] = "0" * 64
+        (self.work / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "base/4.*эталона"):
+            verify_trial(self.work, package, require_all=True)
 
     def test_all_fields_metric_includes_errors_only_found_in_other_sheets(self):
         def change_different_rows(book):

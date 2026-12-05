@@ -12,11 +12,20 @@ from datetime import date
 from pathlib import Path
 
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 from chat_audit import expected_chat, reply_errors
 from exact_reply import exact_body
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = ROOT/"fixtures/Эталон.xlsx"
+MAX_CELL_EXAMPLES = 25
+
+
+def diagnostic_value(value):
+    """Сохраняет различие между датой Excel и внешне похожей строкой в JSON."""
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return value
+    return {"type": type(value).__name__, "value": str(value)}
 
 
 def content(path):
@@ -85,6 +94,8 @@ def score(path, reference=GOLD):
     if len(set(source_lines)) != len(source_lines) or len(source_lines) != len(gold["Отклонения"]) - 1:
         raise ValueError("Эталон должен связывать каждое начисление с уникальной исходной строкой журнала.")
     fields, misses, sizes = {}, [], {}
+    examples = []
+    mismatch_count = 0
     bad_lines = set()
     invented = 0
     for sheet, (headers, *expected) in gold.items():
@@ -109,7 +120,20 @@ def score(path, reference=GOLD):
                 value = row[j] if has_cell else None
                 if v is None and (value is not None or is_formula):
                     invented += 1
-                flags.append(has_cell and equal(value, v) and not (is_formula and value is None))
+                matches = has_cell and equal(value, v) and not (is_formula and value is None)
+                flags.append(matches)
+                if not matches:
+                    mismatch_count += 1
+                    if len(examples) < MAX_CELL_EXAMPLES:
+                        sample = {"sheet": sheet, "cell": f"{get_column_letter(j + 1)}{i + 2}", "field": headers[j],
+                                  "source_line": source_lines[i] if sheet == "Отклонения" else record[0],
+                                  "expected": diagnostic_value(v), "actual": diagnostic_value(value)}
+                        if is_formula:
+                            formula = formulas[sheet, i + 2, j + 1]
+                            sample["formula"] = formula if isinstance(formula, str) else getattr(formula, "text", type(formula).__name__)
+                        if not has_cell:
+                            sample["missing_cell"] = True
+                        examples.append(sample)
             counts = [n+int(ok) for n, ok in zip(counts, flags)]
             if not all(flags):
                 bad_lines.add(source_lines[i] if sheet == "Отклонения" else record[0])
@@ -126,6 +150,7 @@ def score(path, reference=GOLD):
     return {"schema": not structure, "schema_errors": structure, "rows": sizes, "exact": exact, "total": total,
             "accuracy": exact/total if total else 1.0, "fields": fields, "invented": invented,
             "errors": misses, "source_lines_with_errors": sorted(bad_lines), "hash_version": 2,
+            **({"cell_differences": examples, "mismatched_cells": mismatch_count} if mismatch_count else {}),
             "sha256": hashlib.sha256(raw.encode()).hexdigest()}
 
 
@@ -182,8 +207,23 @@ def verify(folder, harness, output, dataset=GOLD.parent):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--folder", type=Path, default=ROOT/"build/control")
-    p.add_argument("--harness", action="store_true", help="Оценить уже выполненные прогоны модели")
-    p.add_argument("--out", type=Path, default=ROOT/"build/metrics.json")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--harness", action="store_true", help="Оценить уже выполненные прогоны модели")
+    mode.add_argument("--compare", type=Path, metavar="XLSX", help="Сверить одну готовую книгу с эталоном")
+    p.add_argument("--out", type=Path, help="Записать метрики в JSON")
     p.add_argument("--dataset", type=Path, default=GOLD.parent, help="Каталог с Вход/ и Эталон.xlsx")
     args = p.parse_args()
-    sys.exit(0 if verify(args.folder, args.harness, args.out, args.dataset) else 1)
+    if args.compare:
+        reference = args.dataset / "Эталон.xlsx"
+        if args.out and args.out.resolve() in {reference.resolve(), args.compare.resolve()}:
+            p.error("Для JSON нужен путь, отличный от результата и эталона.")
+        result = score(args.compare, reference)
+        passed = passes_workbook(result)
+        payload = json.dumps({"passed": passed, **result}, ensure_ascii=False, indent=2)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(payload, encoding="utf-8")
+        else:
+            print(payload)
+        sys.exit(0 if passed else 1)
+    sys.exit(0 if verify(args.folder, args.harness, args.out or ROOT/"build/metrics.json", args.dataset) else 1)

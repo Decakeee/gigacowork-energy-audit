@@ -106,6 +106,14 @@ python skill/scripts/reconcile.py --output-dir build/report "fixtures/Вход/�
 
 ## Как проверить работу
 
+Одну скачанную книгу можно сверить с независимым эталоном следующей командой.
+
+```bash
+python tools/verify.py --compare "evidence/gigacowork-delivery-g/base/run-1/Сверка.xlsx" --dataset fixtures --out build/сверка-книги.json
+```
+
+В JSON есть решение по порогам приёмки (`passed`) и число полностью совпавших строк (`exact` из `total`). При расхождениях по значениям поле `cell_differences` показывает первые 25 примеров с листом, адресом ячейки, исходной строкой, ожидаемым и полученным значением. Поле `mismatched_cells` учитывает все несовпадения по ожидаемым ячейкам. Изменения состава листов, заголовков или числа строк попадают в `schema_errors`.
+
 ```console
 python -m unittest discover -s tests -v
 python tools/verify.py
