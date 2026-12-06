@@ -17,6 +17,9 @@ from chat_audit import expected_chat, reply_errors
 from exact_reply import exact_body
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skill/scripts"))
+from inputs import percent_format
+
 GOLD = ROOT/"fixtures/Эталон.xlsx"
 DATASETS = {"base": "", "stores": "Магазины", "monthly": "Месяц", "winter": "Зима"}
 MAX_CELL_EXAMPLES = 25
@@ -45,12 +48,56 @@ def equal(actual, expected):
     return actual == expected
 
 
-def formula_cells(path):
-    """Адреса и выражения нужны для отличия настоящего пропуска от формулы без кеша."""
-    book = load_workbook(path, read_only=True, data_only=False)
+def inspect_display(sheet, rows, headers):
+    """Проверяет доступность таблицы и единицы, в которых Excel показывает её числа."""
+    if sheet.sheet_state != "visible":
+        yield f"{sheet.title}. Обязательный лист скрыт."
+    for index, dim in sheet.row_dimensions.items():
+        if dim.hidden and 1 <= index <= len(rows) and any(v is not None for v in rows[index - 1]):
+            yield f"{sheet.title}. Скрыта строка {index} с данными."
+    for dim in sheet.column_dimensions.values():
+        if dim.hidden and dim.min <= len(headers):
+            first, last = dim.min, min(dim.max, len(headers))
+            yield f"{sheet.title}. Скрыты столбцы {get_column_letter(first)}–{get_column_letter(last)}."
+    if sheet.title != "Отклонения":
+        return
+    percent = {"Отклонение, % (кВт·ч)", "Отклонение, % (руб.)"}
+    absolute = {"Потребление, кВт·ч", "Начислено без НДС, руб.", "Норматив, кВт·ч",
+                "Норматив, руб.", "Отклонение, кВт·ч", "Отклонение, руб."}
+    for column, name in enumerate(headers, 1):
+        if name not in percent and name not in absolute:
+            continue
+        for index, row in enumerate(rows[1:], 2):
+            value = row[column - 1] if column <= len(row) else None
+            if type(value) not in (float, int):
+                continue
+            cell = sheet.cell(index, column)
+            if percent_format(cell.number_format or "General", value) != (name in percent):
+                error = "доля отображается без процентного формата" if name in percent else "абсолютная величина отображается в процентах"
+                yield f"{sheet.title}!{cell.coordinate}. Колонка «{name}»: {error}."
+
+
+def workbook_details(path, actual, gold):
+    book = load_workbook(path, data_only=False)
     try:
-        return {(s.title, cell.row, cell.column): cell.value for s in book
-                for row in s for cell in row if cell.data_type == "f"}
+        formulas = {}
+        examples = []
+        problems = 0
+        for sheet in book:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if cell.data_type == "f":
+                        formulas[sheet.title, cell.row, cell.column] = cell.value
+            rows = actual[sheet.title]
+            reference = gold.get(sheet.title)
+            if rows and reference and rows[0] == reference[0]:
+                for message in inspect_display(sheet, rows, reference[0]):
+                    problems += 1
+                    if len(examples) < MAX_CELL_EXAMPLES:
+                        examples.append(message)
+        if problems > len(examples):
+            examples.append(f"Дополнительных замечаний к отображению: {problems - len(examples)}.")
+        return formulas, examples
     finally:
         book.close()
 
@@ -87,7 +134,7 @@ def trace_errors(sheets):
 
 def score(path, reference=GOLD):
     gold, actual = content(reference), content(path)
-    formulas = formula_cells(path)
+    formulas, display_errors = workbook_details(path, actual, gold)
     structure = []
     if list(gold) != list(actual):
         structure.append("Состав или порядок листов расходится с эталоном.")
@@ -143,6 +190,7 @@ def score(path, reference=GOLD):
         fields[sheet] = {h: (n/size if size else 1.0) for h, n in zip(headers, counts)}
     if not structure:
         structure.extend(trace_errors(actual))
+    structure.extend(display_errors)
     # Хеш v2 различает дату и текст ISO, а также формулы с одинаковым сохранённым значением.
     raw = json.dumps([list(actual.items()), list(formulas.items())], ensure_ascii=False,
                      default=lambda v: [type(v).__name__, v.isoformat()] if isinstance(v, date) else str(v))

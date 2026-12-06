@@ -43,6 +43,29 @@ class AcceptanceRegressionTests(unittest.TestCase):
         self.assertFalse(passes_workbook(result))
         self.assertTrue(any("исходные строки" in msg for msg in result["schema_errors"]))
 
+    def test_hidden_table_and_changed_display_units_fail_even_when_values_match(self):
+        def changed(book):
+            book["Реестр исключений"].sheet_state = "veryHidden"
+            sheet = book["Отклонения"]
+            sheet.row_dimensions[4].hidden = True
+            sheet.column_dimensions.group("K", "M", hidden=True)
+            sheet["D2"].number_format = "0%"
+            sheet["I2"].number_format = '0.00"%"'
+        result = self.altered_book(changed)
+        self.assertEqual(result["exact"], result["total"])
+        self.assertFalse(passes_workbook(result))
+        for part in ("Реестр исключений", "строка 4", "K–M", "Отклонения!D2", "Отклонения!I2"):
+            self.assertTrue(any(part in message for message in result["schema_errors"]), part)
+
+    def test_alternative_formats_and_hidden_unused_columns_are_allowed(self):
+        def allowed(book):
+            sheet = book["Отклонения"]
+            sheet["D2"].number_format = '#,##0.000" руб. (без %)"'
+            sheet["I2"].number_format = '[Green]0.0%;[Red](0.0%);0%'
+            sheet.column_dimensions.group("N", "Q", hidden=True)
+            sheet.row_dimensions[400].hidden = True
+        self.assertTrue(passes_workbook(self.altered_book(allowed)))
+
     def test_blanks_in_register_and_ledger_count_as_invented(self):
         def fill_periods(book):
             for sheet, column in (("Журнал решений", 4), ("Реестр исключений", 3)):
