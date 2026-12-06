@@ -51,7 +51,8 @@ jobs:
           # У архивной задачи D stores/1 отсутствует время отправки. Сверяем сохранённый итог.
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-d --plan evidence/gigacowork-serial/plan.json --package evidence/v1.6.0/01-agent.zip
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-e --package evidence/v1.6.1/01-agent.zip --require-all
-          python tools/check_delivery_trial.py evidence/gigacowork-delivery-g --package submission/01-agent.zip --require-all
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-g --package evidence/v1.6.2/01-agent.zip --require-all
+          python tools/check_delivery_trial.py evidence/gigacowork-delivery-h --package submission/01-agent.zip --require-all
           python tools/check_percent_trial.py
           python tools/compare_native.py --check evidence/native-comparison.json
           python tools/measure_native_local.py --package evidence/v1.6.0/01-agent.zip --check evidence/native-local-timing.json

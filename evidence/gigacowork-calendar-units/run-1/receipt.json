@@ -1,0 +1,16 @@
+{
+  "download_name": "Сверка-9927428db9029836588c119251847b5a.xlsx",
+  "clicked_utc": "2026-12-06T12:26:12.219000+00:00",
+  "source_bytes": 12256,
+  "source_sha256": "b06be02bcddfcdfb92fe1168744241f979282dbb94178f294872680df5a4e890",
+  "downloaded_utc": "2026-12-06T12:26:13.826136+00:00",
+  "ui_seconds": 33,
+  "submitted_utc": "2026-12-06T12:24:36.807Z",
+  "task_sha256": "078fa9d5d5b118c469bc1449dafcc9ad213607e3fecc6af165ba9da82618e2a6",
+  "body_sha256": "b110f4dd012c7aa3b3330e27b9ffe349b11adb3e6ddadc03d17db5030bffb67b",
+  "download_attempts": 1,
+  "agent_zip_sha256": "f3d9838e177073a0f6853dc8a61cf91fa58b26a50a9b67a909a37a675b64c0de",
+  "first_response_card": true,
+  "confirmation_count": 0,
+  "extra_links": 0
+}

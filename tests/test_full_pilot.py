@@ -23,7 +23,7 @@ class FullPilotTests(unittest.TestCase):
             folder = Path(temp) / "полная серия"
             sets = datasets(None, full=True)
             prepare(folder, sets, full=True)
-            series = ROOT / "evidence/gigacowork-delivery-g"
+            series = ROOT / "evidence/gigacowork-delivery-h"
             plan = json.loads((folder / FULL_PLAN).read_bytes())
             self.assertEqual(len(list(folder.rglob("наблюдение.json"))), 13)
             aliases = folder / "base/run-4/Вход"
@@ -59,7 +59,7 @@ class FullPilotTests(unittest.TestCase):
             self.assertEqual(sum(len(g["runs"]) for g in report["groups"].values()), 13)
             summary = render_summary(report)
             self.assertIn("| **Всего** | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |", summary)
-            self.assertIn("Медиана — 30 с, максимум — 58 с", summary)
+            self.assertIn("Медиана — 28 с, максимум — 36 с", summary)
             self.assertNotIn("## Замечания", summary)
 
             (aliases / "Сверка.xlsx").write_bytes(b"other")

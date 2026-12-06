@@ -1,0 +1,33 @@
+{
+  "agent_zip_sha256": "f3d9838e177073a0f6853dc8a61cf91fa58b26a50a9b67a909a37a675b64c0de",
+  "tasks": 13,
+  "passed": true,
+  "workbooks": 13,
+  "task_card_downloads": 13,
+  "workbooks_passed": 13,
+  "workbooks_failed": 0,
+  "recovered_downloads": 0,
+  "strict_replies_passed": 13,
+  "exact_bodies_passed": 13,
+  "first_response_cards": 13,
+  "first_card_downloads": 13,
+  "download_attempts": 13,
+  "first_click_downloads": 13,
+  "no_confirmations": 13,
+  "direct_without_confirmation": 13,
+  "body_first_card_without_confirmation": 13,
+  "full_first_attempt_passed": 13,
+  "deviation_examples_passed": 13,
+  "registry_examples_passed": 13,
+  "ui_within_60_seconds": 13,
+  "exact_rows_across_runs": 337,
+  "total_rows_across_runs": 337,
+  "replayed_cells": 8162,
+  "counts_across_runs": {
+    "rows": 337,
+    "normal": 125,
+    "exceeded": 59,
+    "exceptions": 46,
+    "questions": 107
+  }
+}

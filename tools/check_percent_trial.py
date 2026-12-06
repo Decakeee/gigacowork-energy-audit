@@ -66,12 +66,45 @@ def verify_sample(folder, package, inputs):
             raise ValueError("Заключительный ответ расходится с шаблоном.")
 
 
+def verify_calendar_units():
+    """Сверяет три отдельные задачи с разметкой документов и действующей редакцией плана."""
+    folder = ROOT / "evidence/gigacowork-calendar-units"
+    expected = json.loads((folder / "ожидания.json").read_bytes())
+    inputs = [folder / name for name in ("Документы.xlsx", "Планы.xlsx", "Точки.xlsx")]
+    tasks, cards = set(), set()
+    for n in range(1, 4):
+        run = folder / f"run-{n}"
+        verify_sample(run, ROOT / "submission/01-agent.zip", inputs)
+        receipt = json.loads((run / "receipt.json").read_bytes())
+        tasks.add(receipt["task_sha256"])
+        cards.add(receipt["download_name"])
+        if (receipt["first_response_card"] is not True or receipt["extra_links"] != 0
+                or receipt["confirmation_count"] != 0 or not 0 < receipt["ui_seconds"] <= 60):
+            raise ValueError(f"Прогон {n}: нарушены условия выдачи.")
+        sheets = content(run / "Сверка.xlsx")
+        decisions = [(r[1], r[-2]) for r in sheets["Журнал решений"][1:]]
+        if decisions != list(expected.items()):
+            raise ValueError(f"Прогон {n}: журнал расходится с разметкой семи счетов.")
+        detail = sheets["Отклонения"]
+        if ([r[2:7] for r in detail[1:3]] != [(121, 100, 110, 100, "актуальная"),
+                                               (122, 100, 110, 100, "актуальная")]
+                or detail[3][2] is not None or detail[5][2] is not None):
+            raise ValueError("Проверьте выбор версии и единицы в колонке кВт·ч.")
+        reasons = {r[3]: r[5] for r in sheets["Реестр исключений"][1:]}
+        if (set(reasons) != {doc for doc, status in expected.items() if status == "Требуется уточнение"}
+                or "I6" not in reasons["ПРОЦЕНТ"] or "единиц" not in reasons["МОЩНОСТЬ"]):
+            raise ValueError("В реестре потеряны исключения, единицы или адрес процентной ячейки.")
+    if len(tasks) != 3 or len(cards) != 3:
+        raise ValueError("Для каждого повтора нужна отдельная задача с собственной карточкой.")
+
+
 def verify_controls():
-    current = ROOT / "submission/01-agent.zip"
+    verify_calendar_units()
+    archive = ROOT / "evidence/v1.6.2/01-agent.zip"
     verify_percent_trial(ROOT / "evidence/gigacowork-percent", ROOT / "evidence/v1.6.1/01-agent.zip")
-    verify_percent_trial(ROOT / "evidence/gigacowork-percent-v162", current)
+    verify_percent_trial(ROOT / "evidence/gigacowork-percent-v162", archive)
     folder = ROOT / "evidence/gigacowork-excel-issues"
-    verify_sample(folder, current, [folder / name for name in ("Документы.xlsx", "Планы.xlsx", "Точки.xlsx")])
+    verify_sample(folder, archive, [folder / name for name in ("Документы.xlsx", "Планы.xlsx", "Точки.xlsx")])
     sheets = content(folder / "Сверка.xlsx")
     decisions = {r[1]: r[-2] for r in sheets["Журнал решений"][1:]}
     questions = [f"ПР-{i}" for i in range(1, 6)] + ["ФОРМУЛА", "ПЕРИОД"]
