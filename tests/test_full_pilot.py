@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from acceptance import FULL_PLAN, datasets, prepare, review
+from pilot_summary import render_summary
 
 
 def write_json(path, value):
@@ -56,6 +57,10 @@ class FullPilotTests(unittest.TestCase):
             report = review(folder, sets, full=True)
             self.assertTrue(report["technical_pass"], {k: [r["errors"] for r in g["runs"]] for k, g in report["groups"].items()})
             self.assertEqual(sum(len(g["runs"]) for g in report["groups"].values()), 13)
+            summary = render_summary(report)
+            self.assertIn("| **Всего** | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |", summary)
+            self.assertIn("Медиана — 30 с, максимум — 58 с", summary)
+            self.assertNotIn("## Замечания", summary)
 
             (aliases / "Сверка.xlsx").write_bytes(b"other")
             (folder / "winter/run-3/Сверка.xlsx").unlink()
@@ -66,6 +71,23 @@ class FullPilotTests(unittest.TestCase):
             last = report["groups"]["base"]["runs"][-1]
             self.assertTrue(last["receipt_passed"])
             self.assertTrue(any("байты входов" in reason for reason in last["errors"]))
+            summary = render_summary(report)
+            self.assertIn("| **Всего** | 11/13 | 12/13 | 13/13 | 12/13 | 13/13 |", summary)
+            self.assertIn("base/run-4", summary)
+            self.assertIn("winter/run-3", summary)
+
+    def test_partial_observations_and_time_boundary_in_summary(self):
+        runs = [{"seconds": 60.000001, "errors": ["Превышение времени"]},
+                {"seconds": None, "download_attempts": 1, "first_click_downloaded": True, "errors": ["Нет квитанции"]}]
+        report = {"technical_pass": False, "plan_errors": ["Другой архив"],
+                  "groups": {"blind": {"dataset_errors": [], "consistent": False, "runs": runs}}}
+        text = render_summary(report)
+        self.assertIn("| Закрытый набор | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |", text)
+        self.assertIn("для 1 из 2 задач", text)
+        self.assertIn("максимум — 60,000001 с", text)
+        self.assertIn("Другой архив", text)
+        runs[0]["seconds"] = None
+        self.assertIn("измерений времени пока нет", render_summary(report))
 
     def test_missing_plan_or_different_package_is_reported(self):
         with tempfile.TemporaryDirectory() as temp:

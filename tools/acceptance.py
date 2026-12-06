@@ -17,6 +17,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 from chat_audit import reply_errors
 from exact_reply import exact_body
 from native_delivery import click_outcome, native_filename
+from pilot_summary import render_summary
 from verify import DATASETS, ROOT, content, passes_workbook, score
 from replay import ROLES, retrieve
 from inputs import read_input
@@ -223,7 +224,7 @@ def inspect(task, dataset, used_ids, used_cards, expected, *, input_dir=None, pl
         errors.append(f"Загрузка не подтверждена квитанцией: {exc}")
     return {"seconds": seconds, "errors": errors, "workbook": result, "receipt_passed": receipt_ok,
             "unique_card": unique_card, "attachment_card": card, "task_id": identity,
-            "provenance_passed": origin_ok, "exact_body": exact, **clicks}
+            "provenance_passed": origin_ok, "exact_body": exact, "downloaded_from_chat": form.get("downloaded_from_chat"), **clicks}
 
 
 def collision_manifest(expected, inputs):
@@ -315,5 +316,7 @@ if __name__ == "__main__":
         report = review(args.check, sets, args.config, args.package, full=full)
         out = args.check/"результат-проверки.json"
         out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-        print(f"Техническая проверка: {report['technical_pass']}. Подробности: {out}")
+        summary = args.check / "Сводка.md"
+        summary.write_text(render_summary(report), encoding="utf-8")
+        print(f"Техническая проверка: {report['technical_pass']}. Сводка: {summary}. Подробности: {out}")
         sys.exit(0 if report["technical_pass"] else 1)
