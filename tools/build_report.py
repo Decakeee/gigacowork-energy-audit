@@ -530,12 +530,20 @@ def motivation(c):
     footer(c, "Мотивация")
 
 
+def attachment_bytes(path):
+    """Для текстовых вложений сохраняет переводы строк LF, как в .gitattributes."""
+    data = path.read_bytes()
+    if path.suffix in {".json", ".txt"}:
+        return data.replace(b"\r\n", b"\n")
+    return data
+
+
 def attach_run_log(c):
     """Вкладывает исходные байты журналов, книги и квитанции для проверки PDF без сети."""
     files = []
     for filename, path in sorted(REPORT_ATTACHMENTS.items()):
         name = PDFString(filename)
-        stream = PDFStream(PDFDictionary({"Type": PDFName("EmbeddedFile")}), path.read_bytes())
+        stream = PDFStream(PDFDictionary({"Type": PDFName("EmbeddedFile")}), attachment_bytes(path))
         spec = PDFDictionary({"Type": PDFName("Filespec"), "F": name,
                               "EF": PDFDictionary({"F": c._doc.Reference(stream)})})
         files.extend([name, c._doc.Reference(spec)])

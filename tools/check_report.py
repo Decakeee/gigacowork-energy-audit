@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 import pymupdf
 
-from build_report import AGENT_VERSION, QUESTIONS, REPORT_ATTACHMENTS, ROOT, SECTIONS, TAG, URL, read
+from build_report import AGENT_VERSION, QUESTIONS, REPORT_ATTACHMENTS, ROOT, SECTIONS, TAG, URL, attachment_bytes, read
 
 
 def check(path):
@@ -16,7 +16,7 @@ def check(path):
         if set(doc.embfile_names()) != set(REPORT_ATTACHMENTS):
             raise ValueError("Неверный состав вложений PDF.")
         for name, source in REPORT_ATTACHMENTS.items():
-            if doc.embfile_get(name) != source.read_bytes():
+            if doc.embfile_get(name) != attachment_bytes(source):
                 raise ValueError(f"Вложение {name} отличается от файла в протоколе.")
         cover = doc[0].get_text()
         if f"ВЕРСИЯ {TAG[1:]}" not in cover or f"сборка агента {AGENT_VERSION}" not in cover:
