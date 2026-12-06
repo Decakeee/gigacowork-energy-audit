@@ -161,6 +161,13 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
     def result(rule, status, reason, action=""):
         return values + [status, reason], rule, action
 
+    def question(rule, source, fields, reason, action):
+        # Диагностика формулы относится только к полям текущего правила.
+        errors = source.get("stale_formulas", {})
+        relevant = [errors[key] for key in fields if key in errors]
+        return result(rule, QUERY, "; ".join(relevant) if relevant else reason,
+                      RECALCULATE if relevant else action)
+
     # Правило 1 определяет статус неполной строки. Однако четыре поля ключа
     # могут быть известны: такой документ уже встречался, даже без потребления.
     doc, kind = document_key(row["doc"]), words(row["type"])
@@ -177,19 +184,16 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
                 if differences:
                     trace["conflicting_duplicate"] = first
 
-    if row.get("stale_formulas"):
-        return result(1, QUERY, "; ".join(row["stale_formulas"].values()), RECALCULATE)
-    for valid, field, raw_value in [(store, "ID магазина", row["id"]), (period, "период", row["period"]),
-                                    (qty is not None, "потребление", row["qty"])]:
+    for valid, field, key in [(store, "ID магазина", "id"), (period, "период", "period"),
+                              (qty is not None, "потребление", "qty")]:
         if not valid:
-            reason = ("Некорректное поле: " if label(raw_value) else "Нет поля: ") + field
-            if field == "потребление" and "qty" in row.get("measure_issues", {}):
-                reason = row["measure_issues"]["qty"]
+            reason = ("Некорректное поле: " if label(row[key]) else "Нет поля: ") + field
+            reason = row.get("measure_issues", {}).get(key, reason)
             if differences:
                 reason += f". Совпадает ключ исходной строки {first['line']}. Различаются поля: " + ", ".join(differences)
                 return result(1, QUERY, reason,
                               "Сопоставить обе строки с первичным документом и уточнить верные значения.")
-            return result(1, QUERY, reason, "Проверить исходную выгрузку.")
+            return question(1, row, (key,), reason, "Проверить исходную выгрузку.")
     if len(known_ids) != 1:
         if trace is not None and known_ids:
             trace["store_candidates"] = known_ids
@@ -199,7 +203,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         trace["store"] = known_ids[0]
 
     if not doc or not kind:
-        return result(3, QUERY, "Нет номера документа или типа начисления", "Уточнить реквизиты документа.")
+        return question(3, row, ("doc", "type"), "Нет номера документа или типа начисления",
+                        "Уточнить реквизиты документа.")
     if first is not None:
         reason = f"Дубль исходной строки {first['line']}"
         if differences:
@@ -214,7 +219,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
     start, end = day(row["start"]), day(row["end"])
     last = date(period.year, period.month, calendar.monthrange(period.year, period.month)[1])
     if not start or not end or start > end or start < period or end > last:
-        return result(5, QUERY, "Некорректные границы периода", "Проверить даты в документе.")
+        return question(5, row, ("start", "end"), "Некорректные границы периода",
+                        "Проверить даты в документе.")
     if start != period or end != last:
         return result(5, PARTIAL, "Даты покрывают часть календарного месяца", "Проверить дни начисления.")
 
@@ -232,8 +238,8 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         elif actual != expected:
             issues.append(title + " отличается от справочника")
     if issues:
-        return result(2, QUERY, "Реквизиты: " + ", ".join(issues),
-                      "Сверить реквизиты с договором и актом установки или замены счётчика на дату начисления.")
+        return question(2, row, ("account", "meter"), "Реквизиты: " + ", ".join(issues),
+                        "Сверить реквизиты с договором и актом установки или замены счётчика на дату начисления.")
 
     selected = rates.get((store, period), MISSING_NORM)
     norm = selected.row
@@ -243,18 +249,19 @@ def decide(row, directory, rates, seen, thresholds, trace=None):
         return result(6, QUERY, selected.reason, selected.action)
     if trace is not None:
         trace["norm"] = norm
-    if norm.get("stale_formulas"):
-        return result(6, QUERY, "; ".join(norm["stale_formulas"].values()), RECALCULATE)
     nq, nn = number(norm["norm_qty"]), number(norm["norm_net"])
     if not label(norm["version"]) or nq is None or nn is None or nq <= 0 or nn <= 0:
         issues = norm.get("measure_issues", {})
         reason = "; ".join(issues.values()) or "Некорректный норматив или версия"
-        return result(6, QUERY, reason, "Уточнить версию и положительные нормативы.")
-    if not energy(row["unit"]) or not energy(norm["unit"]):
-        return result(7, QUERY, "Несовпадение или неизвестность единиц", "Проверить единицы энергии в обеих выгрузках.")
+        return question(6, norm, ("version", "norm_qty", "norm_net"), reason,
+                        "Уточнить версию и положительные нормативы.")
+    for source in (row, norm):
+        if not energy(source["unit"]):
+            return question(7, source, ("unit",), "Несовпадение или неизвестность единиц",
+                            "Проверить единицы энергии в обеих выгрузках.")
     if net is None or net < 0 or qty < 0:
         reason = row.get("measure_issues", {}).get("net", "Некорректная сумма без НДС или потребление")
-        return result(8, QUERY, reason, "Проверить исходные числовые поля.")
+        return question(8, row, ("net",), reason, "Проверить исходные числовые поля.")
 
     dq, dn = exact_sum((qty, nq.copy_negate())), exact_sum((net, nn.copy_negate()))
     flagged = exceeds(qty, nq, thresholds[0]) or exceeds(net, nn, thresholds[1])

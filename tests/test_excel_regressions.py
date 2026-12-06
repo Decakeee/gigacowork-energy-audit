@@ -1,4 +1,5 @@
 """Контракт между физическими ячейками выгрузки, решениями и сохранённым отчётом."""
+import csv
 import sys
 import tempfile
 import unittest
@@ -296,6 +297,39 @@ class ExcelRegressions(unittest.TestCase):
         self.assertIn("результаты формул: I2", log["A2"].comment.text)
         self.assertIn("I3 (Потребление): у формулы нет сохранённого результата", log["A3"].comment.text)
         self.assertIsNone(book["Отклонения"]["C3"].value)
+
+    def test_first_matching_rule_survives_unfinished_formulas(self):
+        sample = ROOT / "evidence/gigacowork-priority"
+        inputs = [sample / name for name in ("Документы.xlsx", "Планы.xlsx", "Точки.xlsx")]
+        result = run(inputs, self.root / "выход")
+        with (sample / "разметка.tsv").open(encoding="utf-8") as tab:
+            expected = [(int(r["Строка"]), r["Документ"], int(r["Правило"]), r["Статус"])
+                        for r in csv.DictReader(tab, delimiter="\t")]
+        book = load_workbook(result["file"])
+        self.addCleanup(book.close)
+        log, detail = book["Журнал решений"], book["Отклонения"]
+        self.assertEqual([(r[0], r[1], r[4], r[5]) for r in list(log.values)[1:]], expected)
+        self.assertEqual((result["exceptions"], result["questions"], result["exceeded"]), (3, 5, 1))
+        for line in range(3, 11):
+            self.assertTrue(all(detail.cell(line, c).value is None for c in range(5, 12)))
+            address = "I9" if line == 9 else f"K{line}"
+            self.assertIn(address, log.cell(line, 1).comment.text)
+        reasons = {r[0]: r[5] for r in list(book["Реестр исключений"].values)[1:]}
+        for line, reason in [(6, "Нет норматива"), (7, "единиц"), (8, "K8"), (9, "I9"), (10, "Магазин не найден")]:
+            self.assertIn(reason, reasons[line])
+
+    def test_unfinished_formula_names_the_field_needed_by_the_rule(self):
+        for key, address, rule in [("doc", "G2", 3), ("start", "E2", 5), ("end", "F2", 5),
+                                   ("meter", "C2", 2), ("unit", "J2", 7)]:
+            with self.subTest(key=key):
+                def setup(page):
+                    page.parent.calculation.calcCompleted = False
+                    page[address] = "=1"
+                write(self.bill, BILL, [bill()], setup)
+                _, book = self.report()
+                self.assertEqual(book["Журнал решений"]["E2"].value, rule)
+                self.assertIn(address, book["Реестр исключений"]["F2"].value)
+                self.assertIn("Пересчитайте", book["Реестр исключений"]["G2"].value)
 
     def test_explicit_incomplete_calculation_quarantines_only_formula_rows(self):
         for complete, expected in ((False, QUERY), (True, NORMAL)):
