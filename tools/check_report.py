@@ -1,5 +1,6 @@
 """Проверяет опубликованный PDF, его оглавление, ссылки выпуска и байты вложений."""
 import argparse
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -46,4 +47,5 @@ if __name__ == "__main__":
     parser.add_argument("path", nargs="?", type=Path, default=ROOT / "submission/03-report.pdf")
     args = parser.parse_args()
     check(args.path)
+    sys.stdout.reconfigure(encoding="utf-8")
     print("Проверены страницы, вопросы заказчику, мотивация кандидата, ссылки выпуска и вложения PDF.")
