@@ -26,11 +26,12 @@ from check_delivery_trial import verify_trial
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
-TAG = "v1.6.4"
+TAG = "v1.6.5"
+AGENT_VERSION = "1.6.4"
 SOURCE = f"{URL}/blob/{TAG}"
 ARCHIVE_V160 = ROOT / "evidence/v1.6.0/01-agent.zip"
 TRIAL_FOLDER = ROOT / "evidence/gigacowork-delivery-i"
-HISTORY = f"{URL}/blob/v1.5.0"
+PRIORITY_RUN = ROOT / "evidence/gigacowork-priority/run-1"
 RC_ARCHIVE = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
 SERIES_B_PLAN = "924600a9c6b4bd56f8bf4003cf8c441313c7d1d4ad2732036eee3cf34f76bbe5"
 GROUPS = (("base", "Базовый"), ("stores", "Магазины"), ("monthly", "Месяц"), ("winter", "Зима"))
@@ -121,13 +122,13 @@ def footer(c, chapter):
     c.setFont("Sans", 8.4)
     c.setFillColor(HexColor(MUTED))
     c.drawString(M, 25, f"GigaCowork   /   Сверка начислений     ·     {chapter}")
-    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / 11")
+    c.drawRightString(W-M, 25, f"{c.getPageNumber():02d} / {len(SECTIONS)}")
     c.showPage()
 
 
 def page(c, chapter, title, intro):
-    c.bookmarkPage(chapter)
-    c.addOutlineEntry(title, chapter)
+    c.bookmarkPage(title)
+    c.addOutlineEntry(title, title)
     label(c, M, 29, chapter.upper())
     rule(c, M, 50, WIDTH)
     end = text(c, M, 71, title, 31, "Serif", NAVY, leading=36)
@@ -168,13 +169,13 @@ def cover(c, trial):
     ratio = (row[2]-row[4])/row[4]*100
     text(c, M+20, 510, f"+{decimal_ru(ratio, 3)}%", 24, "Strong", NAVY, 162)
     text(c, M+187, 512, "Порог по энергии — 10%. Счёт попадает на ручную проверку до округления для показа.", 11, "Sans", INK, WIDTH-216, 15.5)
-    text(c, M+20, 562, "Источник: базовый эталон, лист «Журнал решений».", 8.8, "Sans", MUTED, WIDTH-40)
+    text(c, M+20, 562, "Расчёт по листу «Отклонения», номер документа из «Журнала решений».", 8.8, "Sans", MUTED, WIDTH-40)
     rule(c, M, 595, WIDTH)
     label(c, M, 648, "СОДЕРЖАНИЕ")
     text(c, M, 672, "02  Правила    ·    03  Excel    ·    04  Зимний набор    ·    05  API и CLI", 10.6)
-    text(c, M, 696, "06  GigaCowork    ·    07  Сравнение серий    ·    08  Ответы в чате    ·    09  Пороги", 10.4)
-    text(c, M, 720, "10  Пилот    ·    11  Мотивация", 10.4)
-    footer(c, f"Версия {TAG[1:]}")
+    text(c, M, 696, "06  GigaCowork    ·    07  Метрики приёмки    ·    08  Сравнение серий", 10.4)
+    text(c, M, 720, "09  Ответы в чате    ·    10  Пороги    ·    11  Пилот    ·    12  Мотивация", 10.4)
+    footer(c, f"Комплект {TAG[1:]} · сборка агента {AGENT_VERSION}")
 
 
 def rules(c):
@@ -331,6 +332,32 @@ def native(c, trial):
     footer(c, "Нативная выдача Excel · серия I")
 
 
+def field_results(c):
+    from field_metrics import measure
+
+    metrics = measure(TRIAL_FOLDER)
+    if metrics != json.loads((TRIAL_FOLDER / "fields.json").read_bytes()):
+        raise ValueError("Разбивка по полям расходится со скачанными книгами.")
+    top = page(c, "Контрольные данные", "Точность по полям",
+               f"В основной серии сборки {AGENT_VERSION} проверены {metrics['runs']} скачанных книг. Каждое поле сравнивали с той же позицией в независимом эталоне набора. Повторы входят в число сравнений.")
+    rows = []
+    for title, sheet in metrics["sheets"].items():
+        counts = list(sheet["matches_by_column"].values())
+        n = sheet["rows"]
+        rows.append((title, len(counts), n, f"{min(counts)} из {n}", f"{min(counts) / n:.0%}"))
+    top = table(c, top, ["Лист", "Полей", "Строк", "Худшее поле", "Точность"], rows,
+                [.32, .14, .14, .23, .17], 9.5)
+    top = paragraph_pair(c, top+18, "Полное совпадение начисления",
+                         f"Статус, расчётные значения, причина и журнал совпали для {metrics['exact_rows']} из {metrics['rows']} строк. Суммы и отклонения сравнивались до форматирования в Excel с абсолютным допуском 0,0000000001. Пустая ячейка и ноль различаются.")
+    top = paragraph_pair(c, top, "Пропуски и воспроизводимость",
+                         f"Подстановок на месте ожидаемого пропуска — {metrics['invented']}. Каждый из четырёх наборов дал один вариант значений и типов ячеек во всех своих повторах. Заголовки и порядок листов проверены отдельно. Число совпадений по каждому из 27 полей приложено к PDF в fields.json.")
+    top = paragraph_pair(c, top, "Пример выдачи, доступный без сети",
+                         "В приложениях к PDF откройте priority-report.xlsx, priority-reply.txt и priority-receipt.json. Это три части одной задачи. Найдите в журнале строки 3, 4 и 5. В них видны правила дубля, перерасчёта и неполного месяца. Для исходной строки 8 в реестре указана проблемная сумма K8.")
+    link(c, M, top, "Разбивка по всем полям", f"{SOURCE}/evidence/gigacowork-delivery-i/fields.json")
+    link(c, M+220, top, "Три входные книги и эталон статусов", f"{URL}/tree/{TAG}/evidence/gigacowork-priority")
+    footer(c, "Проверка по независимым эталонам")
+
+
 def compare_native(c, preview=False):
     recovery_path = ROOT / "evidence/gigacowork-recovery/downloads.json"
     has_recovery = recovery_path.exists()
@@ -465,23 +492,28 @@ def robustness(c):
     footer(c, "Локальные эксперименты")
 
 
+QUESTIONS = (
+    ("Руководителю направления. Настроить число флагов.", "Какой порог допустим для объёма и для суммы?", "По каждому показателю флаг возникает при превышении норматива более чем на 10%."),
+    ("Специалисту по нормативам. Выбрать редакцию.", "Как учитывать редакцию, действующую с середины месяца?", "Берём редакцию на первое число. При конфликте запрашиваем уточнение."),
+    ("Супервайзеру. Обработать счёт за часть месяца.", "Когда допустим пересчёт по дням?", "Неполный месяц и перерасчёт передаём на ручную сверку."),
+    ("Владельцу справочника. Установить прибор на дату счёта.", "Какие ID эквивалентны и как учитывать смену счётчика?", "На магазин действует одна пара реквизитов. Нули номера счётчика значимы."),
+    ("Сотруднику проверки. Определить состав месяца.", "Как подтвердить, что получены все счета за месяц?", "Суммируем приложенные самостоятельные счета. При конфликте копий итог предварительный."),
+    ("Руководителю пилота. Оценить трудозатраты.", "Кто проверяет флаг и какую экономию времени считать достаточной?", "Замеряем ручную и автоматизированную проверку сопоставимых пачек. Цель согласуем до пилота."),
+)
+
+
 def pilot(c):
     top = page(c, "Приёмка", "Что согласовать до пилота",
                "Владелец пространства импортирует вложенный electricity-audit.zip из 01-agent.zip, создаёт агента и подключает system-prompt.txt. Проверяющий прикладывает три XLSX из одной папки и отправляет их с пустым сообщением.")
-    top = table(c, top, ["Кому и зачем", "Вопрос и допущение до ответа"], [
-        ("Руководителю направления · нагрузка на ручную проверку", "Какие пороги использовать? Для энергии и суммы без НДС действуют отдельные пороги. Флаг возникает при отклонении более чем на 10% вверх."),
-        ("Специалисту по нормативам · выбор версии", "Как применять внутримесячные редакции и конфликтующие планы? Берём норму на первое число. Если база неоднозначна, запрашиваем уточнение."),
-        ("Супервайзеру · неполный период", "Когда можно пересчитать норматив по числу дней? До согласования неполный месяц и перерасчёт передаём сотруднику."),
-        ("Владельцу справочника · привязка прибора", "Какие ID эквивалентны и когда меняли счётчики? Действует одна пара реквизитов на магазин. Ведущие нули номера счётчика значимы."),
-        ("Сотруднику проверки · полнота месяца", "Как подтвердить полный комплект счетов? Складываем приложенные самостоятельные документы. При конфликте копий помечаем итог как предварительный."),
-        ("Руководителю пилота · трудозатраты", "Кто закрывает флаг и какой выигрыш по времени нужен? Сравниваем ручную и автоматизированную проверку сопоставимых пачек. Цель согласуем до пилота.")], [.32, .68], 9.2)
+    top = table(c, top, ["Кому и зачем", "Вопрос", "Допущение до ответа"], QUESTIONS,
+                [.30, .32, .38], 8.9)
     top = paragraph_pair(c, top+18, "Как принять решение",
                          "Запустите каждый набор трижды. Пороги БТ — точность расчёта от 95%, правильная форма книги во всех запусках, ноль подставленных значений и одинаковые решения в повторах. Ориентир времени — до минуты, если позволяет инфраструктура.")
-    top = paragraph_pair(c, top, "История v1.5.0 · выдача первой карточки",
-                         "В одном из ранних испытаний из 13 задач сразу скачались 12 книг. В первой месячной задаче платформа запросила подтверждение перезаписи, а для получения результата понадобилось новое сообщение. В версии 1.6 каждая выдаваемая книга получает своё имя.")
+    top = paragraph_pair(c, top, "Что доработать по итогам пилота",
+                         "Сначала разметить с супервайзером спорные строки одной обезличенной пачки. Если причиной расхождений окажется замена счётчика, согласовать даты его действия в справочнике и добавить такой случай в эталон. На той же пачке замерить время ручной проверки и время работы с отчётом.")
     top = text(c, M, top-3, "Итоговую приёмку и экономию времени на реальных документах подтверждает заказчик в своём пространстве.", color=MUTED) + 10
     link(c, M, top, "Скачать комплект поставки", f"{URL}/releases/tag/{TAG}")
-    link(c, M+240, top, "Протокол личного пространства v1.5", f"{HISTORY}/docs/Прогон-GigaCowork.md")
+    link(c, M+240, top, "Бланк замера пилота", f"{SOURCE}/agent/Замер пилота.xlsx")
     footer(c, "Проверка у заказчика")
 
 
@@ -499,14 +531,27 @@ def motivation(c):
 
 
 def attach_run_log(c):
-    """Вкладывает исходные байты контрольного прогона для проверки PDF без сети."""
-    data = (ROOT / "evidence/gigachat/winter/run-1/run.json").read_bytes()
-    name = PDFString("gigachat-winter-run-1.json")
-    stream = PDFStream(PDFDictionary({"Type": PDFName("EmbeddedFile")}), data)
-    spec = PDFDictionary({"Type": PDFName("Filespec"), "F": name,
-                          "EF": PDFDictionary({"F": c._doc.Reference(stream)})})
-    names = PDFArray([name, c._doc.Reference(spec)])
+    """Вкладывает исходные байты журналов, книги и квитанции для проверки PDF без сети."""
+    files = []
+    for filename, path in sorted(REPORT_ATTACHMENTS.items()):
+        name = PDFString(filename)
+        stream = PDFStream(PDFDictionary({"Type": PDFName("EmbeddedFile")}), path.read_bytes())
+        spec = PDFDictionary({"Type": PDFName("Filespec"), "F": name,
+                              "EF": PDFDictionary({"F": c._doc.Reference(stream)})})
+        files.extend([name, c._doc.Reference(spec)])
+    names = PDFArray(files)
     c._doc.Catalog.Names = PDFDictionary({"EmbeddedFiles": PDFDictionary({"Names": names})})
+
+
+REPORT_ATTACHMENTS = {
+    "gigachat-winter-run-1.json": ROOT / "evidence/gigachat/winter/run-1/run.json",
+    "fields.json": TRIAL_FOLDER / "fields.json",
+    "priority-receipt.json": PRIORITY_RUN / "receipt.json",
+    "priority-reply.txt": PRIORITY_RUN / "ответ.txt",
+    "priority-report.xlsx": PRIORITY_RUN / "Сверка.xlsx",
+}
+SECTIONS = (cover, rules, workbook, winter, live, native, field_results, compare_native,
+            rescoring, robustness, pilot, motivation)
 
 
 def build(path, preview=False):
@@ -524,7 +569,7 @@ def build(path, preview=False):
     c.setTitle("Сверка начислений за электроэнергию")
     c.setAuthor("Decakeee")
     c.setSubject("Алгоритм, контрольные прогоны и условия приёмки в GigaCowork")
-    for section in (cover, rules, workbook, winter, live, native, compare_native, rescoring, robustness, pilot, motivation):
+    for section in SECTIONS:
         if section in (cover, native):
             section(c, trial)
         elif section in (live, compare_native):

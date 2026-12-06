@@ -54,6 +54,7 @@ jobs:
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-g --package evidence/v1.6.2/01-agent.zip --require-all
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-h --package evidence/v1.6.3/01-agent.zip --require-all
           python tools/check_delivery_trial.py evidence/gigacowork-delivery-i --package submission/01-agent.zip --require-all
+          python tools/field_metrics.py evidence/gigacowork-delivery-i --check evidence/gigacowork-delivery-i/fields.json
           python tools/check_percent_trial.py
           python tools/compare_native.py --check evidence/native-comparison.json
           python tools/measure_native_local.py --package evidence/v1.6.0/01-agent.zip --check evidence/native-local-timing.json
@@ -89,5 +90,9 @@ jobs:
           python-version: "3.12"
       - name: Установить зависимости
         run: python -m pip install -r requirements.txt
+      - name: Проверить PDF и вложенные протоколы поставки
+        run: |
+          python -m pip install -r requirements-report.txt
+          python tools/check_report.py
       - name: Распаковать комплект и проверить три набора из независимой рабочей папки
         run: python -m unittest discover -s tests -p test_audit.py -k test_packaged_skill -v

@@ -1,0 +1,4 @@
+# Сборка отчёта и проверка PDF для сдачи.
+-r requirements.txt
+reportlab==5.1.3
+PyMuPDF==2.2
