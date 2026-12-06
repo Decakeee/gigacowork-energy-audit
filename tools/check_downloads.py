@@ -261,7 +261,8 @@ def check_collection(collection, directory=DIRECTORY, *, partial=False, package=
     package_bytes = package.read_bytes()
     archive_sha = hashlib.sha256(package_bytes).hexdigest()
     packages = (V160_PACKAGE, ROOT / "evidence/v1.6.1/01-agent.zip",
-                ROOT / "evidence/v1.6.2/01-agent.zip", ROOT / "submission/01-agent.zip")
+                ROOT / "evidence/v1.6.2/01-agent.zip", ROOT / "evidence/v1.6.3/01-agent.zip",
+                ROOT / "submission/01-agent.zip")
     known = {hashlib.sha256(p.read_bytes()).hexdigest() for p in packages if p.is_file()}
     if archive_sha not in known and archive_sha != RC1_SHA256:
         raise ValueError("Для повтора укажите известный установочный ZIP этой серии.")

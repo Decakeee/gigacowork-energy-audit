@@ -102,7 +102,7 @@ class AcceptanceRegressionTests(unittest.TestCase):
         self.assertEqual((len(result["cell_differences"]), result["mismatched_cells"]), (25, 28))
 
     def test_release_requires_predeclared_gold_for_every_run(self):
-        original = ROOT / "evidence/gigacowork-delivery-h"
+        original = ROOT / "evidence/gigacowork-delivery-i"
         package = ROOT / "submission/01-agent.zip"
         copyfile(original / "collection.json", self.work / "collection.json")
         with self.assertRaisesRegex(ValueError, "исходный план"):

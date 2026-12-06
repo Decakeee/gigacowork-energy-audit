@@ -26,10 +26,10 @@ from check_delivery_trial import verify_trial
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://github.com/Decakeee/gigacowork-energy-audit"
-TAG = "v1.6.3"
+TAG = "v1.6.4"
 SOURCE = f"{URL}/blob/{TAG}"
 ARCHIVE_V160 = ROOT / "evidence/v1.6.0/01-agent.zip"
-TRIAL_FOLDER = ROOT / "evidence/gigacowork-delivery-h"
+TRIAL_FOLDER = ROOT / "evidence/gigacowork-delivery-i"
 HISTORY = f"{URL}/blob/v1.5.0"
 RC_ARCHIVE = "73a54703e990959b57f8b11c9a2a5275229ebcf0f5ec774a12b425daecd67dca"
 SERIES_B_PLAN = "924600a9c6b4bd56f8bf4003cf8c441313c7d1d4ad2732036eee3cf34f76bbe5"
@@ -148,7 +148,7 @@ def cover(c, trial):
     text(c, M, 112, "Сверка начислений", 43, "Serif", NAVY, leading=50)
     text(c, M, 165, "за электроэнергию", 43, "Serif", NAVY, leading=50)
     text(c, M, 242, "Агент проверяет счета магазинов перед согласованием оплаты. Сотрудник получает расчёт, основание каждого флага и черновик уведомления.", 14.5, "Sans", INK, WIDTH-30, 21)
-    end = text(c, M, 312, f"Личное пространство GigaCowork · серия H. С первого нажатия скачаны и сверены {trial['workbooks_passed']} из {trial['tasks']} книг.", 9.5, "Strong", NAVY)
+    end = text(c, M, 312, f"Личное пространство GigaCowork · серия I. С первого нажатия скачаны и сверены {trial['workbooks_passed']} из {trial['tasks']} книг.", 9.5, "Strong", NAVY)
     text(c, M, end + 4, f"Шаблону дословно соответствуют {trial['exact_bodies_passed']} ответов. Проверено {trial['exact_rows_across_runs']} строк с учётом повторных запусков.", 9.5, color=MUTED)
     book = load_workbook(ROOT / "fixtures/Эталон.xlsx", read_only=True, data_only=True)
     try:
@@ -325,10 +325,10 @@ def native(c, trial):
                          f"С независимыми эталонами совпали {trial['exact_rows_across_runs']} из {trial['total_rows_across_runs']} строк. Повторный расчёт по тому же архиву охватил {decimal_ru(trial['replayed_cells'], 0)} ячеек. В четвёртой базовой задаче исходная книга называлась «Сверка.xlsx».")
     top = paragraph_pair(c, top, "Как повторить проверку",
                          "Для каждого запуска сохранены книга, текст ответа, имя карточки, время нажатия и контрольная сумма файла. В архивной задаче версии 1.6.2 строка ПР-110 получила статус «Требуется уточнение» с адресом I2. Контрольная строка с 1,1 кВт·ч осталась в норме.")
-    top = paragraph_pair(c, top, "Разные записи периода и единиц",
-                         "В трёх новых задачах по семи счетам агент выбрал норматив 110 из трёх редакций. Потребление 121 кВт·ч осталось в норме, 122 кВт·ч получило флаг. Пять спорных строк в каждом прогоне попали в реестр, включая 110% в I6. Все три книги скачались с первого нажатия.")
-    link(c, M, top, "Скачать протокол и открыть книги", f"{URL}/tree/{TAG}/evidence/gigacowork-delivery-h")
-    footer(c, "Нативная выдача Excel · серия H")
+    top = paragraph_pair(c, top, "Если подходят несколько правил",
+                         "Трижды проверили 11 начислений. Дубль, перерасчёт и неполный месяц получили свои статусы при незавершённом пересчёте суммы. Для обычного счёта агент указал ячейку K8. По всем 11 строкам статус и номер правила совпали с разметкой. Все три книги скачались с первого нажатия.")
+    link(c, M, top, "Скачать протокол и открыть книги", f"{URL}/tree/{TAG}/evidence/gigacowork-delivery-i")
+    footer(c, "Нативная выдача Excel · серия I")
 
 
 def compare_native(c, preview=False):
@@ -512,7 +512,7 @@ def attach_run_log(c):
 def build(path, preview=False):
     trial = verify_trial(TRIAL_FOLDER, ROOT / "submission/01-agent.zip", require_all=True)
     if trial != json.loads((TRIAL_FOLDER / "result.json").read_bytes()):
-        raise ValueError("Итог серии H расходится со скачанными книгами.")
+        raise ValueError("Итог серии I расходится со скачанными книгами.")
     from check_percent_trial import verify_controls
     verify_controls()
     fonts()

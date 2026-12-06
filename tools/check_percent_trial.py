@@ -1,4 +1,5 @@
 """Сверка платформенных задач с процентами, формулами и неоднозначным периодом норматива."""
+import csv
 from datetime import datetime
 from hashlib import sha256
 import json
@@ -66,22 +67,28 @@ def verify_sample(folder, package, inputs):
             raise ValueError("Заключительный ответ расходится с шаблоном.")
 
 
-def verify_calendar_units():
-    """Сверяет три отдельные задачи с разметкой документов и действующей редакцией плана."""
-    folder = ROOT / "evidence/gigacowork-calendar-units"
-    expected = json.loads((folder / "ожидания.json").read_bytes())
+def verify_three_runs(folder, package):
+    """Проверяет файлы из трёх самостоятельных задач с одной и той же тройкой входов."""
     inputs = [folder / name for name in ("Документы.xlsx", "Планы.xlsx", "Точки.xlsx")]
     tasks, cards = set(), set()
     for n in range(1, 4):
         run = folder / f"run-{n}"
-        verify_sample(run, ROOT / "submission/01-agent.zip", inputs)
+        verify_sample(run, package, inputs)
         receipt = json.loads((run / "receipt.json").read_bytes())
         tasks.add(receipt["task_sha256"])
         cards.add(receipt["download_name"])
         if (receipt["first_response_card"] is not True or receipt["extra_links"] != 0
                 or receipt["confirmation_count"] != 0 or not 0 < receipt["ui_seconds"] <= 60):
             raise ValueError(f"Прогон {n}: нарушены условия выдачи.")
-        sheets = content(run / "Сверка.xlsx")
+        yield n, content(run / "Сверка.xlsx")
+    if len(tasks) != 3 or len(cards) != 3:
+        raise ValueError("Для каждого повтора нужна отдельная задача с собственной карточкой.")
+
+
+def verify_calendar_units():
+    folder = ROOT / "evidence/gigacowork-calendar-units"
+    expected = json.loads((folder / "ожидания.json").read_bytes())
+    for n, sheets in verify_three_runs(folder, ROOT / "evidence/v1.6.3/01-agent.zip"):
         decisions = [(r[1], r[-2]) for r in sheets["Журнал решений"][1:]]
         if decisions != list(expected.items()):
             raise ValueError(f"Прогон {n}: журнал расходится с разметкой семи счетов.")
@@ -94,12 +101,22 @@ def verify_calendar_units():
         if (set(reasons) != {doc for doc, status in expected.items() if status == "Требуется уточнение"}
                 or "I6" not in reasons["ПРОЦЕНТ"] or "единиц" not in reasons["МОЩНОСТЬ"]):
             raise ValueError("В реестре потеряны исключения, единицы или адрес процентной ячейки.")
-    if len(tasks) != 3 or len(cards) != 3:
-        raise ValueError("Для каждого повтора нужна отдельная задача с собственной карточкой.")
+
+
+def verify_priorities():
+    folder = ROOT / "evidence/gigacowork-priority"
+    with (folder / "разметка.tsv").open(encoding="utf-8") as tab:
+        expected = [(int(r["Строка"]), r["Документ"], int(r["Правило"]), r["Статус"])
+                    for r in csv.DictReader(tab, delimiter="\t")]
+    for n, sheets in verify_three_runs(folder, ROOT / "submission/01-agent.zip"):
+        log = sheets["Журнал решений"][1:]
+        if [(r[0], r[1], r[4], r[5]) for r in log] != expected:
+            raise ValueError(f"Прогон {n}: порядок правил расходится с разметкой начислений.")
 
 
 def verify_controls():
     verify_calendar_units()
+    verify_priorities()
     archive = ROOT / "evidence/v1.6.2/01-agent.zip"
     verify_percent_trial(ROOT / "evidence/gigacowork-percent", ROOT / "evidence/v1.6.1/01-agent.zip")
     verify_percent_trial(ROOT / "evidence/gigacowork-percent-v162", archive)
