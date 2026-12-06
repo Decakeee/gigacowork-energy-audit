@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skill/scripts"))
 sys.path.insert(0, str(ROOT / "tools"))
-from inputs import ALIASES, identifier, number, percent_format, read_input
+from inputs import ALIASES, day, energy, identifier, number, percent_format, read_input
 from reconcile import run
 from rules import DUP, NORMAL, OVER, QUERY
 
@@ -80,6 +80,39 @@ class ExcelRegressions(unittest.TestCase):
         workbook = load_workbook(result["file"])
         self.addCleanup(workbook.close)
         return result, workbook
+
+    def test_period_formats_select_correct_version_and_keep_line_decisions(self):
+        rows = [bill("ГРАНИЦА", 121), bill("СВЕРХ", 122), bill("МОЩНОСТЬ"), bill("ДАТА")]
+        for row, period, unit in zip(rows, ["2026/01", "01-2026", "2026.01", "2026/01"],
+                                     ["kW·h", "кВт∙ч", "кВт/ч", "кВт·ч"]):
+            row[3:6] = [period, "2026-01-01T00:00:00", "2026.01.31"]
+            row[9] = unit
+        rows[-1][5] = "2026/01/32"
+        write(self.bill, BILL, rows, lambda sheet: setattr(sheet["I1"], "value", "Потребление, kW·h"))
+        write(self.norm, NORM, [
+            ["ТТ-01", "2026.01", 100, "кВт·ч", 100, "старая", "2025/12/01"],
+            ["ТТ-01", "2026/01", 110, "kW⋅h", 100, "действующая", "2026-01-01 00:00:00"],
+            ["ТТ-01", "2026/01", 999, "кВт·ч", 100, "будущая", "2026/01/02"],
+        ])
+        _, book = self.report()
+        self.assertEqual([(r[1], r[-2]) for r in list(book["Журнал решений"].values)[1:]],
+                         [("ГРАНИЦА", NORMAL), ("СВЕРХ", OVER), ("МОЩНОСТЬ", QUERY), ("ДАТА", QUERY)])
+        self.assertIsNone(book["Отклонения"]["C4"].value)
+
+    def test_date_parser_consumes_the_whole_calendar_value(self):
+        for value in ("2026.01", "2026/1", "01-2026", "2026-01-31 23:59:59.123456"):
+            self.assertEqual(day(value, month=True), MONTH, value)
+        for value in ("2026/02/30", "2026/13", "2026.01 остаток", "2026-01-01T25:00",
+                      "2026-01-01T00:00:00-03:00", "01-26", "2026/01.02"):
+            self.assertIsNone(day(value, month=True), value)
+        self.assertIsNone(day("2026/01"))
+        self.assertEqual(day("2024/02/29"), date(2024, 2, 29))
+
+    def test_energy_symbol_preserves_scale_and_dimension(self):
+        for unit in ("kWh", "kW·h", "kW × h", "кВт∙ч", "кВт ⋅ ч"):
+            self.assertTrue(energy(unit), unit)
+        for unit in ("kW", "кВт", "мВт·ч", "MW·h", "кВт/ч", "kW/h", "кВт·ч/сут", "kWh%"):
+            self.assertFalse(energy(unit), unit)
 
     def test_percentages_do_not_become_absolute_consumption_or_money(self):
         for source, keys, field, address in ((self.bill, BILL, "qty", "I2"),

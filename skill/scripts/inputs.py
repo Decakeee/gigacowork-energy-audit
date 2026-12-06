@@ -36,8 +36,12 @@ def label(value):
     return "" if value is None else str(value).strip()
 
 
+# Полное обозначение энергии. Дробная черта и приставки другого масштаба значимы.
+ENERGY_UNIT = re.compile(r"(?:квт\s*[·⋅∙×*•]?\s*ч|kw\s*[·⋅∙×*•]?\s*h)")
+
+
 def energy(value):
-    return words(value).replace(" ", "") in {"квт·ч", "квт⋅ч", "квт*ч", "квтч", "квт•ч", "kwh"}
+    return ENERGY_UNIT.fullmatch(words(value)) is not None
 
 
 NUMERIC_TEXT = re.compile(
@@ -82,15 +86,23 @@ def day(value, month=False):
     if isinstance(value, datetime):
         value = value.date()
     if not isinstance(value, date):
-        formats = ["%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"]
+        text = label(value)
+        # У локальной отметки времени та же календарная дата, что у ячейки datetime.
+        # Строки со смещением требуют часового пояса объекта, которого в выгрузке нет.
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?", text):
+            try:
+                return day(datetime.fromisoformat(text), month=month)
+            except ValueError:
+                return None
+        formats = ["%Y-%m-%d", "%Y.%m.%d", "%Y/%m/%d", "%d.%m.%Y", "%d/%m/%Y"]
         if month:
             written = re.fullmatch(r"([а-я]+)\.?\s+([0-9]{4})(?:\s+г(?:ода|\.)?)?", words(value))
             if written and written[1] in MONTH_NAMES and int(written[2]):
                 return date(int(written[2]), MONTH_NAMES[written[1]], 1)
-            formats += ["%Y-%m", "%m.%Y", "%m/%Y"]
+            formats += ["%Y-%m", "%Y.%m", "%Y/%m", "%m.%Y", "%m/%Y", "%m-%Y"]
         for fmt in formats:
             try:
-                value = datetime.strptime(label(value), fmt).date()
+                value = datetime.strptime(text, fmt).date()
                 break
             except ValueError:
                 continue
@@ -130,7 +142,7 @@ def _header_name(value):
     """Нормализует оформление, не удаляя смысловые слова, единицы и знак процента."""
     if not isinstance(value, str):
         return ""
-    text = re.sub(r"\bквт\s*[·⋅*•]?\s*ч\b", "квтч", words(value))
+    text = re.sub(r"\b" + ENERGY_UNIT.pattern + r"\b", "квтч", words(value))
     return " ".join(re.sub(r"[.,_()\[\]]+", " ", text).split())
 
 
